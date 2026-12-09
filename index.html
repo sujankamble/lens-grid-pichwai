@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lens Grid Studio · Pichwai</title>
-<meta name="description" content="A painted Pichwai-style palace in layered parallax: teal jharokhas with gold-trimmed arches, a nested doorway, a framed painted garden, and a bird's-eye view over a reflecting pool with flamingos and doves. The cursor carries lamplight, scatters lotus petals and stirs the water.">
+<meta name="description" content="A painted Pichwai-style palace in layered parallax: teal jharokhas with gold-trimmed arches, a nested doorway, a painted garden you fly through, and a bird's-eye view over a reflecting pool with flamingos and doves. The cursor carries lamplight, scatters lotus petals and stirs the water.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
@@ -213,22 +213,37 @@ const shared = { uTime: { value: 0 }, uFluid: { value: null }, uCamZ: { value: 1
 function layerMat(tex, o = {}) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    uniforms: { ...shared, map: { value: tex }, uZ: { value: 0 }, uSway: { value: o.sway || 0 }, uSwayMode: { value: o.swayMode || 0 }, uPush: { value: o.push || 0 }, uTint: { value: new THREE.Color(o.tint || '#ffffff') }, uOpacity: { value: 1 }, uCut: { value: o.cut !== undefined ? o.cut : -999 } },
+    uniforms: { ...shared, map: { value: tex }, uZ: { value: 0 }, uSway: { value: o.sway || 0 }, uSwayMode: { value: o.swayMode || 0 }, uPush: { value: o.push || 0 }, uTint: { value: new THREE.Color(o.tint || '#ffffff') }, uOpacity: { value: 1 }, uCut: { value: o.cut !== undefined ? o.cut : -999 },
+      uFadeR: { value: new THREE.Vector2(...(o.fadeR || [0.15, 1.3])) }, uAspectL: { value: 1 }, uFeather: { value: o.feather || 0 },
+      uNod: { value: new THREE.Vector4(...(o.nod || [0, 0, 1, 0])) }, uDip: { value: new THREE.Vector4(...(o.dip || [0, 0, 1, 0])) },
+      uTail: { value: new THREE.Vector4(...(o.tail || [0, 0, 1, 0])) }, uTail2: { value: new THREE.Vector4(...(o.tail2 || [0, 0, 1, 0])) } },
     vertexShader: `uniform float uTime; uniform sampler2D uFluid; uniform float uSway; uniform float uSwayMode; uniform float uSwayAmt; uniform float uPush;
+      uniform vec4 uNod; uniform vec4 uDip; uniform vec4 uTail; uniform vec4 uTail2; uniform float uAspectL;
       varying vec2 vUv; varying float vWY;
       void main(){ vUv = uv; vec3 p = position; vec4 wp = modelMatrix * vec4(p, 1.0); vWY = wp.y;
         // mode 0: tops sway (plants)  mode 1: lower-left tail sways (perched peacock)  mode 2: whole bird bobs gently
         float k = uSwayMode < 0.5 ? pow(uv.y, 2.0) : uSwayMode < 1.5 ? pow(1.0 - uv.y, 2.0) * (1.0 - uv.x) : 1.0 - uv.y * 0.2;
         float wave = sin(uTime * 1.3 + wp.x * 0.9 + wp.y * 0.5) * 0.6 + sin(uTime * 2.1 + wp.x * 2.3) * 0.25;
         p.x += wave * uSway * uSwayAmt * k * 0.08; p.y += sin(uTime * 1.1 + wp.x) * uSway * uSwayAmt * k * 0.02;
+        // peacock life: small local warps around a head (nod / dip) and along a tail (slow sway)
+        float gN = exp(-dot((uv - uNod.xy) * vec2(uAspectL, 1.), (uv - uNod.xy) * vec2(uAspectL, 1.)) / (uNod.z * uNod.z));
+        float gD = exp(-dot((uv - uDip.xy) * vec2(uAspectL, 1.), (uv - uDip.xy) * vec2(uAspectL, 1.)) / (uDip.z * uDip.z));
+        float gT = exp(-dot((uv - uTail.xy) * vec2(uAspectL, 1.), (uv - uTail.xy) * vec2(uAspectL, 1.)) / (uTail.z * uTail.z));
+        float gT2 = exp(-dot((uv - uTail2.xy) * vec2(uAspectL, 1.), (uv - uTail2.xy) * vec2(uAspectL, 1.)) / (uTail2.z * uTail2.z));
+        float nod = sin(uTime * 1.9 + 0.7) * 0.6 + sin(uTime * 3.1) * 0.25;
+        float dip = smoothstep(0.35, 1.0, sin(uTime * 0.75) * 0.5 + 0.5);
+        p.y += nod * uNod.w * gN * uSwayAmt; p.x += sin(uTime * 1.9) * uNod.w * 0.45 * gN * uSwayAmt;
+        p.y -= dip * uDip.w * gD * uSwayAmt; p.x -= dip * uDip.w * 0.3 * gD * uSwayAmt;
+        p.x += sin(uTime * 0.9 + uv.y * 3.0) * uTail.w * gT * uSwayAmt + sin(uTime * 0.8 + 1.3 + uv.y * 3.0) * uTail2.w * gT2 * uSwayAmt;
         vec4 ep = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
         vec2 fv = texture2D(uFluid, ep.xy / ep.w * 0.5 + 0.5).xy;
         p.xy += clamp(fv * uPush, vec2(-0.12), vec2(0.12)) / vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * 3.0;
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uOpacity; uniform float uCamZ; uniform float uZ; uniform float uCut; varying vec2 vUv; varying float vWY;
+    fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uOpacity; uniform float uCamZ; uniform float uZ; uniform float uCut; uniform vec2 uFadeR; uniform float uFeather; varying vec2 vUv; varying float vWY;
       void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.02 || uOpacity < 0.005) discard;
         if (vWY < uCut) { c.rgb = mix(c.rgb, vec3(0.62, 0.8, 0.8), 0.5); c.a *= 0.4; }   // legs below the waterline look submerged
-        float fade = smoothstep(0.15, 1.3, uCamZ - uZ);
+        float fade = smoothstep(uFadeR.x, uFadeR.y, uCamZ - uZ);
+        if (uFeather > 0.0) { float e = min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y)); fade *= smoothstep(0.0, uFeather, e); }   // soft outer edge
         gl_FragColor = vec4(c.rgb * uTint, c.a * uOpacity * fade); }`
   });
 }
@@ -243,26 +258,30 @@ const LAYERS = [
   { key: 'flam2', src: 'assets/flamingos.jpg', z: -14.2, w: 3.0, cx: -4.2, bottom: W2Y - 0.24, mode: 'all', cut: W2Y, refl2: true, flip: true, sway: 0.12, swayMode: 2, show: [0.74, 0.86] },
   { key: 'lotus2', src: 'assets/lotus.jpg', z: -12.2, w: 2.4, cx: -2.6, bottom: W2Y - 0.42, mode: 'all', cut: W2Y, sway: 0.5, push: 0.15, refl2: true, show: [0.8, 0.92] },
   { key: 'lotus3', src: 'assets/lotus.jpg', z: -11.8, w: 2.0, cx: 4.4, bottom: W2Y - 0.4, mode: 'all', cut: W2Y, flip: true, sway: 0.5, push: 0.15, refl2: true, show: [0.8, 0.92] },
-  { key: 'garden', src: 'assets/garden.jpg', z: -5.5, w: 3, cy: 1.1, mode: null, garden: true, show: [0.4, 0.5] },
+  // painted garden: its arch opening is cut out, so the camera flies through it into the palace
+  { key: 'garden', src: 'assets/garden.jpg', maskSrc: 'assets/garden-mask.jpg', z: -5.5, w: 3, cy: 1.1, mode: 'flood', seeds: [[0.5, 0.35]], garden: true, fadeR: [0.02, 0.2], feather: 0.09, anim: true,
+    nod: [0.306, 0.52, 0.035, 0.004], tail: [0.225, 0.3, 0.08, 0.003], dip: [0.659, 0.17, 0.035, 0.006], tail2: [0.8, 0.2, 0.07, 0.003] },
   { key: 'door', src: 'assets/door.jpg', z: -3, w: 10.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.45]], refl: true },
   { key: 'facade', src: 'assets/facade.jpg', z: 0, w: 11.2, bottom: WATER_Y - 0.05, mode: 'flood', seeds: [[0.5, 0.6]], refl: true },
-  { key: 'perch', src: 'assets/peacock-perch.jpg', z: 0.18, w: 2.2, cx: -3.75, cy: -0.25, mode: 'flood', sway: 0.9, swayMode: 1, refl: true },
-  { key: 'drink', src: 'assets/peacock-drink.jpg', z: 1.3, w: 2.3, cx: 2.7, cy: -1.05, mode: 'flood', sway: 0.25, swayMode: 2, push: 0.4 },
+  { key: 'perch', src: 'assets/peacock-perch.jpg', z: 0.18, w: 2.2, cx: -3.75, cy: -0.25, mode: 'flood', anim: true, refl: true,
+    nod: [0.83, 0.9, 0.09, 0.014], tail: [0.22, 0.2, 0.3, 0.014] },
+  { key: 'drink', src: 'assets/peacock-drink.jpg', z: 1.3, w: 2.3, cx: 2.7, cy: -1.05, mode: 'flood', anim: true, push: 0.4,
+    dip: [0.07, 0.36, 0.1, 0.022], tail: [0.8, 0.45, 0.3, 0.009] },
   { key: 'lotus', src: 'assets/lotus.jpg', z: 2.5, w: 9.4, bottom: -3.35, mode: 'all', sway: 0.7, push: 1 },
   { key: 'leafL', src: 'assets/foliage-left.jpg', z: 3.5, w: 3.6, side: -1, mode: 'all', sway: 1, push: 1 },
   { key: 'leafR', src: 'assets/foliage-right.jpg', z: 3.5, w: 3.6, side: 1, mode: 'all', sway: 1, push: 1 }
 ];
 const meshes = {};
 let d0 = 12.5;   // camera distance at rest (recomputed for narrow screens)
-let baseFov = 40, gardenFrame = null, gardenMatte = null;
+let baseFov = 40;
 const doves = [];
 function placeLayer(L) {
   const m = meshes[L.key]; if (!m) return;
   if (L.garden) {   // the whole painting, framed, as seen from just past the inner doorway (camera z ≈ -3.5)
-    const dist = -3.5 - L.z, t = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+    const dist = -3.05 - L.z, t = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
     const vh = 2 * dist * t, vw = vh * camera.aspect;
-    L.w = Math.min(vw * 0.86, vh * 0.8 * L.aspect);
-    if (gardenFrame) { gardenFrame.scale.set(L.w * 1.03, L.w / L.aspect + L.w * 0.03, 1); gardenFrame.position.set(0, L.cy, L.z - 0.01); gardenMatte.scale.set(vw * 3, vh * 3, 1); gardenMatte.position.set(0, L.cy, L.z - 0.02); }
+    L.w = Math.max(vw, vh * L.aspect) * 1.12;                 // covers the screen with room to spare, no frame
+    L.cy = 1.1 - 0.09 * (L.w / L.aspect);                     // arch opening centred on the camera's path
   }
   const h = L.w / L.aspect;
   m.scale.set(L.flip ? -L.w : L.w, h, 1);
@@ -480,11 +499,11 @@ const postScene = new THREE.Scene(); post.frustumCulled = false; postScene.add(p
 const CHAPTERS = [
   { t: 0, n: '01 · Façade', title: 'Painted jharokhas', d: 'Teal walls and gold-trimmed arches. Your cursor carries the lamplight.' },
   { t: 0.24, n: '02 · Doorway', title: 'Nested arches', d: 'Through the cusped arch, a second doorway waits.' },
-  { t: 0.46, n: '03 · Garden', title: 'The painted garden', d: 'Peacocks by the lotus pond, framed like a Pichwai panel.' },
+  { t: 0.46, n: '03 · Garden', title: 'The painted garden', d: 'Peacocks by the lotus pond. Fly through the arch to the palace.' },
   { t: 0.8, n: '04 · Palace', title: 'Reflecting pool', d: 'Flamingos wade, doves circle the domes. Stir the water with your cursor.' }
 ];
 // camera stops: [progress, z (null = rest distance), height, look-at height, extra fov]
-const KEYS = [[0, null, 1.1, 1.1, 0], [0.24, 0.8, 1.1, 1.35, 0], [0.46, -3.5, 1.1, 1.1, 0], [0.62, -3.62, 1.1, 1.1, 0], [0.8, -6.6, 0.8, 1.0, 4], [1, -5.6, 5.4, 0.2, 8]];   // last stop: rise to a bird's-eye view over the pool and gardens
+const KEYS = [[0, null, 1.1, 1.1, 0], [0.24, 0.8, 1.1, 1.35, 0], [0.46, -3.05, 1.1, 1.1, 0], [0.62, -3.2, 1.1, 1.1, 0], [0.8, -6.6, 0.8, 1.0, 4], [1, -5.6, 5.4, 0.2, 8]];   // last stop: rise to a bird's-eye view over the pool and gardens
 function camAt(p) {
   if (p < 0) return { z: d0 - p * 8, y: 1.1, ly: 1.1, f: 0 };
   let i = 0; while (i < KEYS.length - 2 && p > KEYS[i + 1][0]) i++;
@@ -608,7 +627,6 @@ function frame() {
 
   // later layers fade in as the walk reaches them; the two pools swap reflections
   for (const L of LAYERS) if (L.show && meshes[L.key]) meshes[L.key].material.uniforms.uOpacity.value = THREE.MathUtils.smoothstep(p, L.show[0], L.show[1]);
-  if (gardenFrame && meshes.garden) { const o = meshes.garden.material.uniforms.uOpacity.value; gardenFrame.material.uniforms.uOpacity.value = o; gardenMatte.material.uniforms.uOpacity.value = o; }
   water2Mat.uniforms.uOpacity.value = THREE.MathUtils.smoothstep(p, 0.6, 0.72);
   const pool2 = p > 0.6;
   for (const key in meshes) { const u = meshes[key].userData; if (u.refl) u.refl.visible = !pool2; if (u.refl2) u.refl2.visible = pool2; }
@@ -645,22 +663,25 @@ function frame() {
   const fonts = Promise.all([document.fonts.load('italic 400 80px "Instrument Serif"'), document.fonts.load('500 80px "Inter Tight"')]).catch(() => {});
   await Promise.all(LAYERS.map(async (L, i) => {
     const img = await loadImg(L.src);
-    const c = cutOut(img, L.mode, L.seeds);
+    let c;
+    if (L.maskSrc) {
+      // keep the original painting's exact pixels; take only the cut-out shape from the aligned mask image
+      const mk = cutOut(await loadImg(L.maskSrc), L.mode, L.seeds);
+      c = cutOut(img, null); const x = c.getContext('2d'), od = x.getImageData(0, 0, c.width, c.height), md = mk.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      for (let i = 3; i < od.data.length; i += 4) od.data[i] = md[i];
+      x.putImageData(od, 0, 0);
+    } else c = cutOut(img, L.mode, L.seeds);
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.minFilter = THREE.LinearMipmapLinearFilter;
     L.aspect = img.width / img.height;
     const mat = layerMat(tex, L); mat.uniforms.uZ.value = L.z;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, L.sway ? 24 : 1, L.sway ? 24 : 1), mat);
+    mat.uniforms.uAspectL.value = L.aspect;
+    const seg = L.garden ? 64 : (L.sway || L.anim) ? 32 : 1;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, seg, L.garden ? 40 : seg), mat);
     m.renderOrder = i; m.frustumCulled = false; scene.add(m); meshes[L.key] = m;
     if (L.refl) { const r = new THREE.Mesh(m.geometry, mat); r.renderOrder = i; r.frustumCulled = false; reflScene.add(r); m.userData.refl = r; }
     if (L.refl2) { const r = new THREE.Mesh(m.geometry, mat); r.renderOrder = i; r.frustumCulled = false; reflScene.add(r); m.userData.refl2 = r; }
     done++; tick();
   }));
-  // a gold edge and a pastel mount around the painted garden
-  const whiteTex = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); whiteTex.needsUpdate = true;
-  const gi = LAYERS.findIndex(L => L.garden);
-  gardenFrame = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), layerMat(whiteTex, { tint: '#c9a65e' })); gardenFrame.material.uniforms.uZ.value = -5.51;
-  gardenMatte = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), layerMat(whiteTex, { tint: '#dfe8e2' })); gardenMatte.material.uniforms.uZ.value = -5.52;
-  [gardenMatte, gardenFrame].forEach((m, k) => { m.renderOrder = gi - 0.2 + k * 0.1; m.frustumCulled = false; m.material.uniforms.uOpacity.value = 0; scene.add(m); });
   // doves: painted on magenta, cut out the same way
   const dImg = await loadImg('assets/dove.png'), dTex = new THREE.CanvasTexture(cutOut(dImg, 'flood', [], 'magenta')), dAspect = dImg.width / dImg.height;
   for (let i = 0; i < 4; i++) {

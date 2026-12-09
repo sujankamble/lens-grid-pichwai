@@ -6,8 +6,10 @@ A painted Pichwai-style palace in layered 3D parallax, in soft pastel blue-green
 
 - **Façade:** teal walls with gold-outlined floral panels, two domed jharokha windows, a gold-trimmed cusped arch on turquoise pillars, peacocks and a lotus pond with live reflections
 - **Doorway:** a nested teal-and-coral arch framing the palace garden
-- **Painted garden:** the full illustration of peacocks by a lotus pond, framed on a gold-edged pastel mount
+- **Painted garden:** the ivory-arch illustration with two peacocks and a lotus pond, set into the parallax as its own layer; the camera flies through its open arch into the palace
 - **Reflecting pool:** the walk dissolves into the palace, then rises to a bird's-eye view over a rippling pool that mirrors the palace and cypress rows, with flamingos wading, lotus and doves circling the domes
+
+**Living details:** the peacocks nod, dip to drink and sway their tails.
 
 **Cursor effects:** warm lamplight follows the cursor, lotus petals fall and ripple the pond, a GPU fluid simulation stirs the water and nudges the plants, and leaves and the peacock's tail sway. A final pass adds a pastel colour grade, handmade-paper texture, a light lens effect and grain.
 
