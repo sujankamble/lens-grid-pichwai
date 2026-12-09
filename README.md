@@ -4,10 +4,10 @@ Live: https://sujankamble.github.io/lens-grid-pichwai/
 
 A painted Pichwai-style palace in layered 3D parallax, in soft pastel blue-green:
 
-- **Façade:** teal walls with gold-outlined floral panels, two domed jharokha windows, a gold-trimmed cusped arch on turquoise pillars, a peacock on the balcony
+- **Façade:** teal walls with gold-outlined floral panels, two domed jharokha windows, a gold-trimmed cusped arch on turquoise pillars, peacocks and a lotus pond with live reflections
 - **Doorway:** a nested teal-and-coral arch framing the palace garden
-- **Garden:** a misty palace with cypress rows at the end of the walk
-- **Pond:** live reflections of the façade with swell and cursor ripples; coral lotus, banana leaves and palms in front
+- **Painted garden:** the full illustration of peacocks by a lotus pond, framed on a gold-edged pastel mount
+- **Reflecting pool:** the walk dissolves into the palace, then rises to a bird's-eye view over a rippling pool that mirrors the palace and cypress rows, with flamingos wading, lotus and doves circling the domes
 
 **Cursor effects:** warm lamplight follows the cursor, lotus petals fall and ripple the pond, a GPU fluid simulation stirs the water and nudges the plants, and leaves and the peacock's tail sway. A final pass adds a pastel colour grade, handmade-paper texture, a light lens effect and grain.
 
