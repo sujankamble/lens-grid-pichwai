@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lens Grid Studio · Pichwai</title>
+<meta name="description" content="A painted Pichwai-style palace in layered parallax: teal jharokhas with gold-trimmed arches, a nested doorway onto a palace garden, peacocks, coral lotus and a rippling pond. The cursor carries lamplight, scatters lotus petals and stirs the water.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#12302b;--ivory:#fbf3e2;--gold:#d9a441;--ease:cubic-bezier(.19,1,.22,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#cfd9c0;color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+@media (hover:hover) and (pointer:fine){body,a,button{cursor:none}}
+a{color:inherit;text-decoration:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+
+header{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px max(2.4vw,16px);z-index:5;opacity:0;transition:opacity 1.2s var(--ease) .4s}
+.ready header,.ready .bar,.ready #cta,.ready #chap,.ready #rail{opacity:1}
+.brand{font-size:clamp(22px,2vw,30px);font-weight:500;letter-spacing:-.04em;color:var(--ivory);text-shadow:0 1px 14px rgba(10,40,35,.5)}
+.brand i{font-family:"Instrument Serif",serif;font-weight:400;letter-spacing:-.01em}
+nav{display:flex;align-items:center;gap:clamp(14px,1.8vw,30px);font-size:clamp(15px,1.15vw,19px);color:var(--ivory);text-shadow:0 1px 14px rgba(10,40,35,.5)}
+nav a{position:relative}
+nav a::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:right;transition:transform .5s var(--ease)}
+nav a:hover::after{transform:scaleX(1);transform-origin:left}
+nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-size:1.12em}
+.round{width:52px;height:52px;border-radius:50%;border:0;background:var(--ivory);color:var(--ink);display:grid;place-items:center;padding:0;transition:transform .5s var(--ease);text-shadow:none}
+.round:hover{transform:scale(1.08)}
+.round:focus-visible,.pill:focus-visible,#cta:focus-visible,nav a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.dots{display:flex;gap:6px}.dots i{width:5px;height:5px;border-radius:50%;background:var(--ink);transition:transform .4s var(--ease)}
+.round:hover .dots i{transform:translateY(-2px)}
+
+.bar{position:fixed;left:max(2.4vw,16px);right:max(2.4vw,16px);bottom:22px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;z-index:5;opacity:0;transition:opacity 1.2s var(--ease) .6s}
+.bar .left{display:flex;gap:14px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 26px;border-radius:99px;border:1.5px solid var(--ivory);color:var(--ivory);font-size:clamp(15px,1.1vw,18px);background:rgba(18,48,43,.25);backdrop-filter:blur(6px);transition:background .5s var(--ease),color .5s var(--ease)}
+.pill:hover{background:var(--ivory);color:var(--ink)}
+.bars{display:flex;gap:2.5px;align-items:end;height:14px}
+.bars i{width:2.5px;background:var(--ink);border-radius:2px;animation:eq 1.1s ease-in-out infinite}
+.bars i:nth-child(2){animation-delay:-.3s}.bars i:nth-child(3){animation-delay:-.6s}.bars i:nth-child(4){animation-delay:-.15s}
+.fx-off .bars i{animation:none;height:3px}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+.copy{justify-self:end;color:var(--ivory);font-size:clamp(15px,1.1vw,18px);text-shadow:0 1px 12px rgba(10,40,35,.6)}
+#cta{position:fixed;left:50%;transform:translate(-50%,10px);z-index:5;opacity:0;display:inline-flex;align-items:center;gap:10px;height:50px;padding:0 28px;border-radius:99px;background:var(--ivory);font-size:clamp(15px,1.15vw,19px);box-shadow:0 6px 30px rgba(18,48,43,.25);transition:opacity .8s var(--ease),transform 1s var(--ease)}
+.ready #cta{transform:translate(-50%,0)}
+#cta:hover .arw{transform:translate(2px,2px)}
+.arw{transition:transform .4s var(--ease)}
+
+#chap{position:fixed;left:max(2.4vw,16px);bottom:96px;z-index:5;max-width:min(360px,70vw);color:var(--ivory);opacity:0;transition:opacity 1s var(--ease) .8s;text-shadow:0 1px 18px rgba(10,40,35,.75)}
+#chap small{display:block;font-size:13px;opacity:.9;letter-spacing:.02em}
+#chap b{display:block;font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;font-size:clamp(30px,3vw,44px);line-height:1.05}
+#chap span{display:block;margin-top:6px;font-size:15px;line-height:1.4;opacity:.95}
+#chap .in{transition:opacity .6s var(--ease),transform .8s var(--ease)}
+#chap.swap .in{opacity:0;transform:translateY(8px)}
+#rail{position:fixed;right:max(2.4vw,16px);top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;gap:14px;opacity:0;transition:opacity 1s .8s}
+#rail button{all:unset;display:flex;align-items:center;gap:10px;justify-content:flex-end;color:var(--ivory);font-size:12px;text-shadow:0 1px 12px rgba(10,40,35,.7)}
+#rail button i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ivory);transition:background .4s,transform .4s var(--ease)}
+#rail button[aria-current=true] i{background:var(--gold);border-color:var(--gold);transform:scale(1.3)}
+#rail button span{opacity:0;transition:opacity .4s}
+#rail button:hover span,#rail button[aria-current=true] span{opacity:1}
+#rail button:focus-visible i{outline:2px solid var(--gold);outline-offset:3px}
+
+#menu{position:fixed;top:12px;right:12px;width:min(420px,calc(100vw - 24px));padding:90px 34px 30px;border-radius:22px;background:var(--ivory);z-index:4;transform:translateY(-12px) scale(.96);transform-origin:top right;opacity:0;visibility:hidden;transition:opacity .5s var(--ease),transform .6s var(--ease),visibility 0s .6s}
+#menu.open{opacity:1;visibility:visible;transform:none;transition:opacity .5s var(--ease),transform .6s var(--ease)}
+#menu a{display:flex;align-items:baseline;gap:12px;font-size:clamp(34px,4vw,48px);line-height:1.2;letter-spacing:-.04em}
+#menu a small{font-size:12px;letter-spacing:0;opacity:.5}
+#menu a:hover{font-family:"Instrument Serif",serif;font-style:italic;letter-spacing:-.01em}
+#menu p{margin:26px 0 0;font-size:14px;opacity:.7}
+.menu-open nav a{opacity:0}
+
+#intro{position:fixed;inset:0;z-index:20;background:radial-gradient(ellipse at 50% 40%,#1f5c54,#0f2f2a 75%);color:var(--ivory);display:grid;place-items:center;text-align:center;transition:opacity 1.4s var(--ease),visibility 0s 1.4s}
+#intro.gone{opacity:0;visibility:hidden}
+#intro .mark{font-size:20px;font-weight:500;letter-spacing:-.03em}
+#intro .mark i{font-family:"Instrument Serif",serif;font-weight:400}
+#intro svg.arch{display:block;margin:0 auto 20px;color:var(--gold)}
+#intro p{max-width:360px;margin:14px auto 22px;font-size:15px;line-height:1.4;opacity:.8}
+#enter{height:46px;padding:0 26px;border-radius:99px;border:0;background:var(--ivory);color:var(--ink);font:inherit;display:inline-flex;align-items:center;gap:8px;opacity:.35;pointer-events:none;transition:opacity .6s var(--ease)}
+#enter.on{opacity:1;pointer-events:auto}
+#enter:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+#pct{display:block;margin-top:18px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.6}
+
+#cur{position:fixed;left:0;top:0;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:1.5px solid var(--ivory);pointer-events:none;z-index:30;opacity:0;transition:opacity .4s,background-color .4s var(--ease),border-color .4s var(--ease);will-change:transform;box-shadow:0 0 12px rgba(10,40,35,.25)}
+#cur.show{opacity:1}
+#cur.hot{background-color:rgba(251,243,226,.35);border-color:var(--gold)}
+#dot{position:fixed;left:0;top:0;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--gold);pointer-events:none;z-index:31;opacity:0;transition:opacity .4s}
+#dot.show{opacity:1}
+@media (hover:none),(pointer:coarse){#cur,#dot{display:none}}
+
+.lil-gui.root{position:fixed;bottom:84px;right:max(2.4vw,16px);z-index:6;--width:260px;--font-family:"Inter Tight",system-ui,sans-serif;--font-size:12px;--input-font-size:12px}
+@media (max-width:700px){nav a{display:none}.bar{grid-template-columns:auto 1fr auto}.pill{height:44px;padding:0 18px}#rail{display:none}#chap{bottom:84px}#chap span{display:none}.lil-gui.root{left:16px;right:16px;--width:auto;max-height:45vh;overflow:auto}}
+@media (prefers-reduced-motion:reduce){.bars i{animation:none;height:6px}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Building the improbable: a brand, digital and motion studio</h1>
+
+<header>
+  <a class="brand" href="index.html" data-hot>lens<i>/grid</i> studio</a>
+  <nav>
+    <a href="index.html" aria-current="page" data-hot>Index</a>
+    <a href="work.html" data-hot>Work</a>
+    <a href="https://github.com/sujankamble/lens-grid-pichwai" data-hot>Source</a>
+    <button class="round" id="menuBtn" aria-label="Open menu" aria-expanded="false" data-hot><span class="dots"><i></i><i></i></span></button>
+  </nav>
+</header>
+
+<div id="menu" role="dialog" aria-label="Menu">
+  <a href="index.html" data-hot><small>01</small>Index</a>
+  <a href="work.html" data-hot><small>02</small>Work</a>
+  <a href="https://github.com/sujankamble/lens-grid-pichwai" data-hot><small>03</small>Source</a>
+  <p>A painted palace in layered parallax. Scroll to step through the doorways; your cursor carries lamplight, scatters lotus petals and ripples the pond.</p>
+</div>
+
+<a id="cta" href="work.html" data-hot>View our work <svg class="arw" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 3.5V10H3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+
+<div id="chap" aria-live="polite"><div class="in"><small id="chapN">01 · Façade</small><b id="chapT">Painted jharokhas</b><span id="chapD">Teal walls and gold-trimmed arches. Your cursor carries the lamplight.</span></div></div>
+<nav id="rail" aria-label="Chapters"></nav>
+
+<div class="bar">
+  <div class="left">
+    <button class="round" id="fxBtn" aria-label="Toggle lens effects" title="Toggle lens effects (L)" data-hot><span class="bars"><i></i><i></i><i></i><i></i></span></button>
+    <a class="pill" href="work.html" data-hot>Explore the work grid</a>
+  </div>
+  <button class="round" id="guiBtn" aria-label="Open effect settings" title="Effect settings" data-hot><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18M5 7.5h14M5 16.5h14"/></svg></button>
+  <span class="copy">©2026</span>
+</div>
+
+<div id="intro">
+  <div>
+    <svg class="arch" width="46" height="56" viewBox="0 0 46 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 55V26c0-5 3-6 5-9 1-4 4-5 6-7 2-3 5-4 8-8 3 4 6 5 8 8 2 2 5 3 6 7 2 3 5 4 5 9v29"/><path d="M12 55V30c0-3 2-4 3-6 1-3 3-4 5-6l3-3 3 3c2 2 4 3 5 6 1 2 3 3 3 6v25"/></svg>
+    <div class="mark">lens<i>/grid</i> studio</div>
+    <p>A painted palace of teal jharokhas, peacocks and lotus, built live in the browser with three.js.</p>
+    <button id="enter" data-hot>Enter <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 3.5V10H3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+    <span id="pct">Loading 0%</span>
+  </div>
+</div>
+<div id="cur"></div><div id="dot"></div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "lil-gui":"https://cdn.jsdelivr.net/npm/lil-gui@0.19.2/dist/lil-gui.esm.min.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import GUI from 'lil-gui';
+{
+const $ = s => document.querySelector(s);
+const pct = $('#pct'), enterBtn = $('#enter');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
+
+const P = {
+  lens: true, bendAmount: -0.1, maxDistort: 0.28, vignette: 0.05, grain: 0.04, paper: 1, pastel: 1,
+  lamp: 1, petals: 1, sway: reduce ? 0.3 : 1, reflect: 0.62, ripple: 1, fluidRipple: 1,
+  parallax: 1, drift: reduce ? 0 : 1, stretch: true
+};
+
+/* ---------- renderer (colours pass straight through, as painted) ---------- */
+THREE.ColorManagement.enabled = false;
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+const DPR = Math.min(devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+let W = innerWidth, H = innerHeight;
+const rt = new THREE.WebGLRenderTarget(2, 2, { samples: 4 });
+const reflRT = new THREE.WebGLRenderTarget(2, 2);
+const SKY = new THREE.Color('#d6e4e1');
+renderer.setClearColor(SKY, 1);
+const scene = new THREE.Scene(), reflScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, 0.05, 100);
+
+/* ---------- load + cut out the painted layers ---------- */
+// layers were painted on plain white; white is removed with a flood fill from the edges
+// (and from seed points), so it stops at the ink outlines and never eats ivory or gold.
+function cutOut(img, mode, seeds = []) {
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0);
+  if (!mode) return c;
+  const w = c.width, h = c.height, id = x.getImageData(0, 0, w, h), d = id.data, n = w * h;
+  const white = i => { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; return Math.min(r, g, b) > 228 && Math.max(r, g, b) - Math.min(r, g, b) < 22; };
+  const bg = new Uint8Array(n);
+  if (mode === 'all') { for (let i = 0; i < n; i++) if (white(i)) bg[i] = 1; }
+  else {
+    const st = [];
+    const push = i => { if (!bg[i] && white(i)) { bg[i] = 1; st.push(i); } };
+    for (let X = 0; X < w; X++) { push(X); push((h - 1) * w + X); }
+    for (let Y = 0; Y < h; Y++) { push(Y * w); push(Y * w + w - 1); }
+    seeds.forEach(([sx, sy]) => push(Math.floor(sy * h) * w + Math.floor(sx * w)));
+    while (st.length) { const i = st.pop(), X = i % w; if (X > 0) push(i - 1); if (X < w - 1) push(i + 1); if (i >= w) push(i - w); if (i < n - w) push(i + w); }
+  }
+  for (let i = 0; i < n; i++) {
+    if (bg[i]) { d[i * 4 + 3] = 0; continue; }
+    // soften the pixel ring next to the cut so there's no white halo
+    const X = i % w, edge = (X > 0 && bg[i - 1]) || (X < w - 1 && bg[i + 1]) || (i >= w && bg[i - w]) || (i < n - w && bg[i + w]);
+    if (edge) { const s = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3; d[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0.25, (255 - s) / 70))); }
+  }
+  x.putImageData(id, 0, 0); return c;
+}
+const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+
+/* ---------- layer material: sway, cursor-fluid push, fade when the camera passes through ---------- */
+const shared = { uTime: { value: 0 }, uFluid: { value: null }, uCamZ: { value: 10 }, uSwayAmt: { value: 1 }, uLampUV: { value: new THREE.Vector2(0.5, 0.5) }, uLamp: { value: 0 } };
+function layerMat(tex, o = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: { ...shared, map: { value: tex }, uZ: { value: 0 }, uSway: { value: o.sway || 0 }, uSwayMode: { value: o.swayMode || 0 }, uPush: { value: o.push || 0 }, uTint: { value: new THREE.Color(o.tint || '#ffffff') }, uOpacity: { value: 1 } },
+    vertexShader: `uniform float uTime; uniform sampler2D uFluid; uniform float uSway; uniform float uSwayMode; uniform float uSwayAmt; uniform float uPush;
+      varying vec2 vUv;
+      void main(){ vUv = uv; vec3 p = position; vec4 wp = modelMatrix * vec4(p, 1.0);
+        // mode 0: tops sway (plants)  mode 1: lower-left tail sways (perched peacock)  mode 2: whole bird bobs gently
+        float k = uSwayMode < 0.5 ? pow(uv.y, 2.0) : uSwayMode < 1.5 ? pow(1.0 - uv.y, 2.0) * (1.0 - uv.x) : 1.0 - uv.y * 0.2;
+        float wave = sin(uTime * 1.3 + wp.x * 0.9 + wp.y * 0.5) * 0.6 + sin(uTime * 2.1 + wp.x * 2.3) * 0.25;
+        p.x += wave * uSway * uSwayAmt * k * 0.08; p.y += sin(uTime * 1.1 + wp.x) * uSway * uSwayAmt * k * 0.02;
+        vec4 ep = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
+        vec2 fv = texture2D(uFluid, ep.xy / ep.w * 0.5 + 0.5).xy;
+        p.xy += clamp(fv * uPush, vec2(-0.12), vec2(0.12)) / vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * 3.0;
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uOpacity; uniform float uCamZ; uniform float uZ; varying vec2 vUv;
+      void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.02) discard;
+        float fade = smoothstep(0.15, 1.3, uCamZ - uZ);
+        gl_FragColor = vec4(c.rgb * uTint, c.a * uOpacity * fade); }`
+  });
+}
+
+/* ---------- composition (world units; facade on z = 0) ---------- */
+const WATER_Y = -1.4;
+const LAYERS = [
+  { key: 'backdrop', src: 'assets/backdrop.jpg', z: -9, w: 30, cy: 4.4, mode: null, refl: true, tint: '#e6f0ee' },
+  { key: 'door', src: 'assets/door.jpg', z: -3, w: 10.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.45]], refl: true },
+  { key: 'facade', src: 'assets/facade.jpg', z: 0, w: 11.2, bottom: WATER_Y - 0.05, mode: 'flood', seeds: [[0.5, 0.6]], refl: true },
+  { key: 'perch', src: 'assets/peacock-perch.jpg', z: 0.18, w: 2.2, cx: -3.75, cy: -0.25, mode: 'flood', sway: 0.9, swayMode: 1, refl: true },
+  { key: 'drink', src: 'assets/peacock-drink.jpg', z: 1.3, w: 2.3, cx: 2.7, cy: -1.05, mode: 'flood', sway: 0.25, swayMode: 2, push: 0.4 },
+  { key: 'lotus', src: 'assets/lotus.jpg', z: 2.5, w: 9.4, bottom: -3.35, mode: 'all', sway: 0.7, push: 1 },
+  { key: 'leafL', src: 'assets/foliage-left.jpg', z: 3.5, w: 3.6, side: -1, mode: 'all', sway: 1, push: 1 },
+  { key: 'leafR', src: 'assets/foliage-right.jpg', z: 3.5, w: 3.6, side: 1, mode: 'all', sway: 1, push: 1 }
+];
+const meshes = {};
+let d0 = 12.5;   // camera distance at rest (recomputed for narrow screens)
+function placeLayer(L) {
+  const m = meshes[L.key]; if (!m) return; const h = L.w / L.aspect;
+  m.scale.set(L.w, h, 1);
+  let x = L.cx || 0, y = L.cy !== undefined ? L.cy : (L.bottom + h / 2);
+  if (L.side) { const dist = d0 - L.z, halfW = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect; x = L.side * (halfW - L.w / 2 + 0.35); y = (1.1 - dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) + h / 2 - 0.3; }
+  m.position.set(x, y, L.z);
+  if (m.userData.refl) m.userData.refl.position.set(x, 2 * WATER_Y - y, L.z), m.userData.refl.scale.set(L.w, -h, 1);
+}
+
+/* ---------- the pond: reflections of the upper layers, rippled by swell and cursor fluid ---------- */
+const waterMat = new THREE.ShaderMaterial({
+  uniforms: { uRefl: { value: reflRT.texture }, uFluid: shared.uFluid, uRes: { value: new THREE.Vector2(1, 1) }, uTime: shared.uTime, uReflect: { value: 0.62 }, uRipple: { value: 1 }, uFluidRipple: { value: 1 },
+    uDeep: { value: new THREE.Color('#4f8a90') }, uShallow: { value: new THREE.Color('#a3cbc9') }, uWaterY: { value: WATER_Y }, uCamZ: shared.uCamZ },
+  vertexShader: `varying vec3 vW; void main(){ vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+  fragmentShader: `uniform sampler2D uRefl; uniform sampler2D uFluid; uniform vec2 uRes; uniform float uTime; uniform float uReflect; uniform float uRipple; uniform float uFluidRipple;
+    uniform vec3 uDeep; uniform vec3 uShallow; uniform float uWaterY; uniform float uCamZ; varying vec3 vW;
+    void main(){
+      vec2 sp = gl_FragCoord.xy / uRes; vec2 fv = texture2D(uFluid, sp).xy;
+      float dep = uWaterY - vW.y;
+      vec2 dist = vec2(sin(vW.y * 22. - uTime * 1.5 + sin(vW.x * 1.7) * 2.) * 0.0045 + sin(vW.y * 47. + vW.x * 3. - uTime * 2.4) * 0.0018, 0.) * (1. + dep * 1.5) * uRipple;
+      dist += fv * 0.03 * uFluidRipple;
+      vec3 r = texture2D(uRefl, sp + dist).rgb;
+      vec3 base = mix(uShallow, uDeep, clamp(dep / 1.4, 0., 1.));
+      vec3 col = mix(base, r * vec3(0.82, 0.95, 0.92), uReflect * (1. - clamp(dep * 0.22, 0., 0.35)));
+      float lines = smoothstep(0.93, 1., sin(vW.y * 64. + sin(vW.x * 2. + uTime * 0.7) * 3. - uTime * 0.8)) * 0.07 * uRipple;
+      col += lines + length(fv) * 0.09 * uFluidRipple + smoothstep(0.04, 0., dep) * 0.1;
+      gl_FragColor = vec4(col, smoothstep(0.15, 1.3, uCamZ - 0.06));
+    }`,
+  transparent: true, depthWrite: false
+});
+const water = new THREE.Mesh(new THREE.PlaneGeometry(40, 8), waterMat);
+water.position.set(0, WATER_Y - 4, 0.06); water.renderOrder = 5; scene.add(water);
+
+/* ---------- golden pollen motes ---------- */
+const MN = 160, mp = new Float32Array(MN * 3), ms = new Float32Array(MN);
+for (let i = 0; i < MN; i++) { mp.set([(Math.random() - 0.5) * 12, -1 + Math.random() * 6, -2 + Math.random() * 6], i * 3); ms[i] = Math.random(); }
+const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3)); mg.setAttribute('aSeed', new THREE.BufferAttribute(ms, 1));
+const motes = new THREE.Points(mg, new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uTime: shared.uTime, uScale: { value: 1 } },
+  vertexShader: `uniform float uTime; uniform float uScale; attribute float aSeed; varying float vA;
+    void main(){ vec3 p = position; p.y += sin(uTime * 0.25 + aSeed * 30.) * 0.4; p.x += sin(uTime * 0.18 + aSeed * 17.) * 0.5;
+      vec4 mv = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * mv;
+      gl_PointSize = (2. + aSeed * 4.) * uScale * (8. / -mv.z); vA = (0.35 + 0.65 * sin(uTime * (0.6 + aSeed) + aSeed * 9.) * 0.5 + 0.5) * 0.55; }`,
+  fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(vec3(1., .82, .45) * smoothstep(.5, .0, d) * vA, 1.); }`
+}));
+motes.frustumCulled = false; motes.renderOrder = 20; scene.add(motes);
+
+/* ---------- lotus petals from the cursor ---------- */
+const petalTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 96; const x = c.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, 96); g.addColorStop(0, '#ffb39a'); g.addColorStop(0.6, '#f2705c'); g.addColorStop(1, '#e85b4b');
+  x.fillStyle = g; x.strokeStyle = 'rgba(150,50,40,.7)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(32, 2); x.bezierCurveTo(60, 30, 58, 70, 32, 94); x.bezierCurveTo(6, 70, 4, 30, 32, 2); x.fill(); x.stroke();
+  x.strokeStyle = 'rgba(160,60,45,.45)'; x.lineWidth = 1; for (const dx of [-10, 0, 10]) { x.beginPath(); x.moveTo(32 + dx * 0.3, 10); x.quadraticCurveTo(32 + dx, 50, 32 + dx * 0.5, 88); x.stroke(); }
+  const t = new THREE.CanvasTexture(c); return t; })();
+const PN = 160;
+const petals = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.18), new THREE.MeshBasicMaterial({ map: petalTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, depthWrite: false }), PN);
+petals.frustumCulled = false; petals.renderOrder = 15; scene.add(petals);
+const pState = []; const pc = new THREE.Color();
+for (let i = 0; i < PN; i++) { pState.push({ alive: false, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), life: 0, floatT: 0, ph: Math.random() * 6.28 }); pc.setHSL(0.02 + Math.random() * 0.04, 0.6, 0.85 + Math.random() * 0.15); petals.setColorAt(i, pc); }
+let pCursor = 0, pAccum = 0;
+const pDummy = new THREE.Object3D(), projV = new THREE.Vector3();
+function spawnPetal(at) {
+  const s = pState[pCursor = (pCursor + 1) % PN];
+  s.alive = true; s.p.copy(at).add(new THREE.Vector3((Math.random() - 0.5) * 0.2, (Math.random() - 0.5) * 0.2, 0));
+  s.v.set((Math.random() - 0.5) * 0.5, 0.2 + Math.random() * 0.3, (Math.random() - 0.5) * 0.2);
+  s.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6); s.w.set((Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 5);
+  s.life = 0; s.floatT = 0; s.size = THREE.MathUtils.clamp((camera.position.z - at.z) / 10, 0.22, 1);
+}
+const splatQueue = []; const splatAt = (u, v, fx, fy, r = 0.0012) => { if (splatQueue.length < 6) splatQueue.push([u, v, fx, fy, r]); };
+function updatePetals(dt, t) {
+  for (let i = 0; i < PN; i++) {
+    const s = pState[i];
+    if (!s.alive) { pDummy.position.set(0, -99, 0); pDummy.scale.setScalar(0); pDummy.updateMatrix(); petals.setMatrixAt(i, pDummy.matrix); continue; }
+    s.life += dt;
+    const floor = WATER_Y - 0.12 - Math.max(0, s.p.z) * 0.12;
+    if (s.floatT > 0) { s.floatT += dt; s.p.y = floor + Math.sin(t * 2 + s.ph) * 0.006; s.p.x += Math.sin(t * 0.6 + s.ph) * 0.002; if (s.floatT > 5) s.alive = false; }
+    else {
+      s.v.y = Math.max(s.v.y - 0.9 * dt, -0.7); s.v.x += Math.sin(t * 2 + s.ph) * 0.7 * dt; s.v.x *= 0.985;
+      s.p.addScaledVector(s.v, dt); s.r.x += s.w.x * dt; s.r.y += s.w.y * dt; s.r.z += s.w.z * dt;
+      if (s.p.y <= floor) {
+        s.floatT = 0.001; s.r.set(-1.35, 0, Math.random() * 6);
+        projV.copy(s.p).project(camera); if (Math.abs(projV.x) < 1 && Math.abs(projV.y) < 1) { const a = Math.random() * 6.28; splatAt(projV.x * 0.5 + 0.5, projV.y * 0.5 + 0.5, Math.cos(a) * 0.45, Math.sin(a) * 0.45); }
+      }
+      if (s.life > 12) s.alive = false;
+    }
+    const sc = s.floatT > 4 ? Math.max(0, 1 - (s.floatT - 4)) : Math.min(1, s.life * 4);
+    pDummy.position.copy(s.p); pDummy.rotation.copy(s.r); pDummy.scale.setScalar(sc * s.size); pDummy.updateMatrix(); petals.setMatrixAt(i, pDummy.matrix);
+  }
+  petals.instanceMatrix.needsUpdate = true;
+}
+
+/* ---------- fluid simulation ---------- */
+const FR = 128;
+const mkRT = () => new THREE.WebGLRenderTarget(FR, FR, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
+const vel = [mkRT(), mkRT()], prs = [mkRT(), mkRT()], divRT = mkRT();
+const swap = a => { const t = a[0]; a[0] = a[1]; a[1] = t; };
+const fsScene = new THREE.Scene(), fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
+const fsCam = new THREE.Camera(), texel = { value: new THREE.Vector2(1 / FR, 1 / FR) };
+const fsVert = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
+const fmat = (frag, u) => new THREE.ShaderMaterial({ vertexShader: fsVert, fragmentShader: `precision highp float; varying vec2 vUv; uniform vec2 texel;\n#define S(t, o) texture2D(t, vUv + o)\n${frag}`, uniforms: { texel, ...u }, depthTest: false, depthWrite: false });
+const advect = fmat(`uniform sampler2D uVel; uniform float dt; uniform float diss;
+  void main(){ vec2 v = texture2D(uVel, vUv).xy; gl_FragColor = vec4(texture2D(uVel, vUv - v * dt).xy * diss, 0., 1.); }`, { uVel: { value: null }, dt: { value: 0 }, diss: { value: 0.975 } });
+const splat = fmat(`uniform sampler2D uVel; uniform vec2 point; uniform vec2 force; uniform float radius; uniform float aspect;
+  void main(){ vec2 d = vUv - point; d.x *= aspect; gl_FragColor = vec4(texture2D(uVel, vUv).xy + force * exp(-dot(d, d) / radius), 0., 1.); }`,
+  { uVel: { value: null }, point: { value: new THREE.Vector2() }, force: { value: new THREE.Vector2() }, radius: { value: 0.0022 }, aspect: { value: 1 } });
+const divergence = fmat(`uniform sampler2D uVel;
+  void main(){ float L = S(uVel, vec2(-texel.x, 0.)).x, R = S(uVel, vec2(texel.x, 0.)).x, B = S(uVel, vec2(0., -texel.y)).y, T = S(uVel, vec2(0., texel.y)).y;
+    gl_FragColor = vec4(0.5 * (R - L + T - B), 0., 0., 1.); }`, { uVel: { value: null } });
+const pressure = fmat(`uniform sampler2D uP; uniform sampler2D uDiv;
+  void main(){ float L = S(uP, vec2(-texel.x, 0.)).x, R = S(uP, vec2(texel.x, 0.)).x, B = S(uP, vec2(0., -texel.y)).x, T = S(uP, vec2(0., texel.y)).x;
+    gl_FragColor = vec4((L + R + B + T - texture2D(uDiv, vUv).x) * 0.25, 0., 0., 1.); }`, { uP: { value: null }, uDiv: { value: null } });
+const gradient = fmat(`uniform sampler2D uP; uniform sampler2D uVel;
+  void main(){ float L = S(uP, vec2(-texel.x, 0.)).x, R = S(uP, vec2(texel.x, 0.)).x, B = S(uP, vec2(0., -texel.y)).x, T = S(uP, vec2(0., texel.y)).x;
+    gl_FragColor = vec4(texture2D(uVel, vUv).xy - 0.5 * vec2(R - L, T - B), 0., 1.); }`, { uP: { value: null }, uVel: { value: null } });
+const runPass = (m, target) => { fsQuad.material = m; renderer.setRenderTarget(target); renderer.render(fsScene, fsCam); };
+[vel[0], vel[1], prs[0], prs[1], divRT].forEach(r => { renderer.setRenderTarget(r); renderer.setClearColor(0, 0); renderer.clear(); });
+renderer.setRenderTarget(null); renderer.setClearColor(SKY, 1);
+const fp = new THREE.Vector2(-1, -1), fpLast = new THREE.Vector2(-1, -1); let fpMoved = false;
+function doSplat(u, v, fx, fy, r) { const su = splat.uniforms; su.uVel.value = vel[0].texture; su.point.value.set(u, v); su.aspect.value = W / H; su.radius.value = r; su.force.value.set(fx, fy); runPass(splat, vel[1]); swap(vel); }
+function stepFluid(dt) {
+  advect.uniforms.uVel.value = vel[0].texture; advect.uniforms.dt.value = dt; runPass(advect, vel[1]); swap(vel);
+  if (fpMoved && fpLast.x >= 0 && dt > 0) { let fx = (fp.x - fpLast.x) / dt, fy = (fp.y - fpLast.y) / dt; const fl = Math.hypot(fx, fy); if (fl > 2.5) { fx *= 2.5 / fl; fy *= 2.5 / fl; } doSplat(fp.x, fp.y, fx, fy, 0.0022); }
+  fpLast.copy(fp); fpMoved = false;
+  while (splatQueue.length) doSplat(...splatQueue.shift());
+  divergence.uniforms.uVel.value = vel[0].texture; runPass(divergence, divRT);
+  pressure.uniforms.uDiv.value = divRT.texture;
+  for (let i = 0; i < 10; i++) { pressure.uniforms.uP.value = prs[0].texture; runPass(pressure, prs[1]); swap(prs); }
+  gradient.uniforms.uP.value = prs[0].texture; gradient.uniforms.uVel.value = vel[0].texture; runPass(gradient, vel[1]); swap(vel);
+}
+
+/* ---------- headline ---------- */
+const textCanvas = document.createElement('canvas');
+const textTex = new THREE.CanvasTexture(textCanvas);
+const textMat = new THREE.ShaderMaterial({
+  transparent: true, depthTest: false, depthWrite: false,
+  uniforms: { uTex: { value: textTex }, uFluid: shared.uFluid, uOpacity: { value: 0 }, uRise: { value: 0.03 } },
+  vertexShader: fsVert,
+  fragmentShader: `uniform sampler2D uTex; uniform sampler2D uFluid; uniform float uOpacity; uniform float uRise; varying vec2 vUv;
+    void main(){ vec2 fv = texture2D(uFluid, vUv).xy; vec4 c = texture2D(uTex, vUv - fv * 0.006 + vec2(0., uRise)); c.a *= uOpacity; gl_FragColor = c; }`
+});
+const textScene = new THREE.Scene(); const tq = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), textMat); tq.frustumCulled = false; textScene.add(tq);
+let TL = 120;
+function drawText() {
+  const w = Math.round(W * DPR), h = Math.round(H * DPR);
+  // a GPU texture can't change size in place: free it so three.js allocates a new one
+  if (textCanvas.width !== w || textCanvas.height !== h) { textCanvas.width = w; textCanvas.height = h; textTex.dispose(); }
+  const x = textCanvas.getContext('2d'); x.clearRect(0, 0, w, h);
+  TL =Math.max(44, Math.min(W * (W < 700 ? 0.14 : 0.064), 132));
+  const l = TL * DPR, cy = h * 0.4;
+  // soft ivory haze behind the words so they read over the painted walls
+  const g = x.createRadialGradient(w / 2, cy, 0, w / 2, cy, l * 3.4); g.addColorStop(0, 'rgba(251,243,226,.55)'); g.addColorStop(1, 'rgba(251,243,226,0)');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#12302b'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.font = `500 ${l * 0.17}px "Inter Tight", sans-serif`; x.letterSpacing = `${0.01 * l}px`;
+  x.fillText('A BRAND, DIGITAL & MOTION STUDIO', w / 2, cy - l * 1.0);
+  x.font = `italic 400 ${l * 1.08}px "Instrument Serif", serif`; x.letterSpacing = `${-0.02 * l}px`;
+  x.fillText('Building the', w / 2, cy - l * 0.1);
+  x.font = `500 ${l * 1.0}px "Inter Tight", sans-serif`; x.letterSpacing = `${-0.055 * l}px`;
+  x.fillText('improbable', w / 2, cy + l * 0.78);
+  textTex.needsUpdate = true;
+  $('#cta').style.top = `${H * 0.4 + TL * 1.2}px`;
+}
+
+/* ---------- final pass: lamplight, paper, lens ---------- */
+const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+  uniforms: { tDiffuse: { value: rt.texture }, u_time: { value: 0 }, u_maxDistort: { value: 0.28 }, u_bendAmount: { value: -0.1 }, u_vignette: { value: 0.07 }, u_grain: { value: 0.045 },
+    u_pastel: { value: 1 }, u_paper: { value: 1 }, u_lamp: { value: 0 }, u_lampUV: { value: new THREE.Vector2(0.5, 0.5) }, u_aspect: { value: 1 }, u_fluid: shared.uFluid, u_fade: { value: 0 }, u_fadeColor: { value: new THREE.Color('#0f2f2a') } },
+  vertexShader: fsVert,
+  fragmentShader: `precision highp float;
+    uniform sampler2D tDiffuse; uniform float u_time; uniform float u_maxDistort; uniform float u_bendAmount; uniform float u_vignette; uniform float u_grain;
+    uniform float u_pastel; uniform float u_paper; uniform float u_lamp; uniform vec2 u_lampUV; uniform float u_aspect; uniform sampler2D u_fluid; uniform float u_fade; uniform vec3 u_fadeColor; varying vec2 vUv;
+    vec2 barrel(vec2 c, float a){ vec2 cc = c - 0.5; return c + cc * dot(cc, cc) * a; }
+    float sat(float t){ return clamp(t, 0., 1.); }
+    vec4 spectrum(float t){ float lo = step(t, .5), hi = 1. - lo, w = sat(1. - abs(2. * sat((t - 1./6.) / (4./6.)) - 1.)); return pow(vec4(lo, 1., hi, 1.) * vec4(1. - w, w, 1. - w, 1.), vec4(1. / 2.2)); }
+    float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+    float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
+    void main(){
+      vec2 fv = texture2D(u_fluid, vUv).xy; vec2 base = vUv - fv * 0.002;
+      vec4 sum = vec4(0.), sw = vec4(0.);
+      for (int i = 0; i < 5; i++){ float t = float(i) / 5.; vec4 w = spectrum(t); sw += w; sum += w * texture2D(tDiffuse, barrel(base, u_bendAmount * u_maxDistort * t)); }
+      vec3 col = (sum / sw).rgb;
+      // pastel grade: soften saturation, lift toward light, cool the shadows toward blue-green
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 pas = mix(vec3(lum), col, 0.6);
+      pas = mix(pas, vec3(0.97, 0.98, 0.97), 0.2);
+      pas *= mix(vec3(0.86, 0.97, 1.06), vec3(1.0, 0.99, 0.97), smoothstep(0.25, 0.85, lum));
+      col = mix(col, pas, u_pastel);
+      // lamplight carried by the cursor: warm pool of light, slightly dimmer elsewhere
+      vec2 dl = (vUv - u_lampUV) * vec2(u_aspect, 1.); float glow = exp(-dot(dl, dl) / 0.05);
+      col *= mix(1.0, 0.9 + 0.22 * glow, u_lamp); col += vec3(1., .72, .38) * glow * 0.07 * u_lamp;
+      // handmade paper: fibres + mottling
+      float fib = vnoise(vUv * vec2(900., 260.)) * 0.5 + vnoise(vUv * vec2(260., 900.)) * 0.5, mott = vnoise(vUv * 6.) * 0.6 + vnoise(vUv * 18.) * 0.4;
+      col *= 1.0 - u_paper * (0.035 * (fib - 0.5) + 0.04 * (mott - 0.5));
+      vec2 uv2 = vUv * (1. - vUv.yx); col *= pow(uv2.x * uv2.y * 20., u_vignette);
+      col += (hash12(gl_FragCoord.xy + u_time * 61.) - 0.5) * u_grain;
+      col = mix(col, u_fadeColor, u_fade);
+      gl_FragColor = vec4(col, 1.);
+    }`
+}));
+const postScene = new THREE.Scene(); post.frustumCulled = false; postScene.add(post);
+
+/* ---------- chapters: scroll steps through the façade arch, then the inner doorway ---------- */
+const CHAPTERS = [
+  { t: 0, n: '01 · Façade', title: 'Painted jharokhas', d: 'Teal walls and gold-trimmed arches. Your cursor carries the lamplight.' },
+  { t: 0.42, n: '02 · Doorway', title: 'Nested arches', d: 'Through the cusped arch, a second doorway waits.' },
+  { t: 0.82, n: '03 · Garden', title: 'The palace garden', d: 'Lotus petals settle on the pond. Stir it with your cursor.' }
+];
+const chapterAt = p => { let i = 0; CHAPTERS.forEach((c, k) => { if (p >= c.t - 0.04) i = k; }); return i; };
+const rail = $('#rail');
+rail.innerHTML = CHAPTERS.map((c, i) => `<button type="button" data-i="${i}" aria-label="Go to ${c.title}" data-hot><span>${c.title}</span><i></i></button>`).join('');
+rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b && entered) progT = CHAPTERS[+b.dataset.i].t + (+b.dataset.i ? 0.06 : 0); });
+let shownChap = -1;
+function setChapter(i) { if (i === shownChap) return; shownChap = i; const c = CHAPTERS[i], el = $('#chap'); el.classList.add('swap');
+  setTimeout(() => { $('#chapN').textContent = c.n; $('#chapT').textContent = c.title; $('#chapD').textContent = c.d; el.classList.remove('swap'); }, 350);
+  rail.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === i)); }
+
+const mouse = new THREE.Vector2(), sm = new THREE.Vector2();
+let progT = 0, prog = -0.08, entered = false, leaving = false;
+const camZAt = p => { const e = p < 0 ? p : THREE.MathUtils.smootherstep(p, 0, 1); return p < 0 ? d0 - p * 8 : THREE.MathUtils.lerp(d0, -1.5, e); };
+function placeCamera(t) {
+  const z = camZAt(prog), pr = THREE.MathUtils.clamp(prog, 0, 1);
+  const dr = P.drift;
+  const par = P.parallax * THREE.MathUtils.lerp(1, 0.35, pr);
+  camera.position.set(sm.x * 0.55 * par + Math.sin(t * 0.3) * 0.05 * dr, 1.1 + sm.y * 0.28 * par + Math.sin(t * 0.23 + 1) * 0.04 * dr, z);
+  camera.lookAt(camera.position.x * 0.35, 1.1 + (camera.position.y - 1.1) * 0.35 + THREE.MathUtils.lerp(0, 0.25, pr), z - 10);
+  shared.uCamZ.value = z;
+}
+
+/* ---------- resize ---------- */
+function resize() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false);
+  rt.setSize(Math.round(W * DPR), Math.round(H * DPR)); reflRT.setSize(Math.round(W * DPR * 0.6), Math.round(H * DPR * 0.6));
+  camera.aspect = W / H; camera.fov = W / H < 1 ? 52 : 40; camera.updateProjectionMatrix();
+  // keep the doorway framed on narrow screens
+  d0 = Math.max(12.5, Math.min(17, 7.2 /(2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect)));
+  waterMat.uniforms.uRes.value.set(W * DPR, H * DPR);
+  post.material.uniforms.u_aspect.value = W / H;
+  motes.material.uniforms.uScale.value = DPR * H / 900;
+  LAYERS.forEach(placeLayer);
+  drawText();
+}
+addEventListener('resize', resize);
+
+/* ---------- DOM cursor ---------- */
+const cur = $('#cur'), dot = $('#dot');
+const cPos = { x: W / 2, y: H / 2 }, cT = { x: W / 2, y: H / 2 }; let hot = false, down = false, cScale = 1, movedPx = 0, lpx = 0, lpy = 0;
+addEventListener('pointermove', e => {
+  cT.x = e.clientX; cT.y = e.clientY;
+  mouse.set(e.clientX / W * 2 - 1, -(e.clientY / H) * 2 + 1);
+  fp.set(e.clientX / W, 1 - e.clientY / H); fpMoved = true;
+  if (e.pointerType === 'mouse') { cur.classList.add('show'); dot.classList.add('show'); movedPx += Math.hypot(e.clientX - lpx, e.clientY - lpy); }
+  lpx = e.clientX; lpy = e.clientY;
+  const h = !!e.target.closest('[data-hot]'); if (h !== hot) { hot = h; cur.classList.toggle('hot', hot); }
+});
+document.addEventListener('pointerleave', () => { cur.classList.remove('show'); dot.classList.remove('show'); fpLast.set(-1, -1); });
+addEventListener('pointerdown', () => { down = true; }); addEventListener('pointerup', () => { down = false; });
+function updateCursor(k) {
+  const px = cPos.x, py = cPos.y;
+  cPos.x += (cT.x - cPos.x) * k(0.2); cPos.y += (cT.y - cPos.y) * k(0.2);
+  const vx = cPos.x - px, vy = cPos.y - py, sp = Math.hypot(vx, vy);
+  cScale += ((hot ? 1.9 : 1) * (down ? 0.75 : 1) - cScale) * k(0.18);
+  const st = P.stretch && !hot ? Math.min(sp / 30, 0.55) : 0;
+  cur.style.transform = `translate(${cPos.x}px,${cPos.y}px) rotate(${Math.atan2(vy, vx)}rad) scale(${cScale * (1 + st)},${cScale * (1 - st * 0.45)})`;
+  dot.style.transform = `translate(${cT.x}px,${cT.y}px) scale(${hot ? 0 : 1})`;
+}
+
+/* ---------- interactions ---------- */
+addEventListener('wheel', e => { if (!entered || leaving) return; progT = THREE.MathUtils.clamp(progT + e.deltaY * (e.deltaMode === 1 ? 0.012 : 0.00045), 0, 1); }, { passive: true });
+let ty = null;
+addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', e => { if (ty == null || !entered) return; progT = THREE.MathUtils.clamp(progT + (ty - e.touches[0].clientY) * 0.0016, 0, 1); ty = e.touches[0].clientY; }, { passive: true });
+const menu = $('#menu'), menuBtn = $('#menuBtn');
+menuBtn.addEventListener('click', () => { const o = menu.classList.toggle('open'); document.body.classList.toggle('menu-open', o); menuBtn.setAttribute('aria-expanded', o); menuBtn.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); });
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input')) return;
+  if (e.key === 'Escape') { menu.classList.remove('open'); document.body.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', false); }
+  if (e.key === 'l' || e.key === 'L') toggleFx();
+  const step = { ArrowDown: 0.06, ArrowUp: -0.06, PageDown: 0.3, PageUp: -0.3, ' ': 0.3, End: 1, Home: -1 }[e.key];
+  if (step && entered) { e.preventDefault(); progT = THREE.MathUtils.clamp(progT + step, 0, 1); }
+});
+function toggleFx() { P.lens = !P.lens; document.body.classList.toggle('fx-off', !P.lens); gui.controllersRecursive().forEach(c => c.updateDisplay()); }
+$('#fxBtn').addEventListener('click', toggleFx);
+document.querySelectorAll('a[href="work.html"]').forEach(a => a.addEventListener('click', e => {
+  if (e.metaKey || e.ctrlKey || leaving) return; e.preventDefault(); leaving = true; setTimeout(() => { location.href = 'work.html'; }, 900);
+}));
+
+/* ---------- settings ---------- */
+const gui = new GUI({ title: 'Effect settings' });
+const ga = gui.addFolder('Lens & paper'); ga.add(P, 'lens').name('Lens (L)'); ga.add(P, 'bendAmount', -0.6, 0.3, 0.01).name('Barrel bend'); ga.add(P, 'maxDistort', 0, 1.5, 0.01).name('Colour split');
+ga.add(P, 'vignette', 0, 0.4, 0.005).name('Vignette'); ga.add(P, 'grain', 0, 0.2, 0.005).name('Film grain'); ga.add(P, 'paper', 0, 3, 0.05).name('Paper texture'); ga.add(P, 'pastel', 0, 1.5, 0.05).name('Pastel grade');
+const gs = gui.addFolder('Cursor'); gs.add(P, 'lamp', 0, 2, 0.05).name('Lamplight'); gs.add(P, 'petals', 0, 3, 0.1).name('Lotus petals'); gs.add(P, 'stretch').name('Cursor stretch');
+const gw = gui.addFolder('Water & motion'); gw.add(P, 'reflect', 0, 1, 0.01).name('Reflection'); gw.add(P, 'ripple', 0, 3, 0.05).name('Swell'); gw.add(P, 'fluidRipple', 0, 3, 0.05).name('Cursor ripples');
+gw.add(P, 'sway', 0, 3, 0.05).name('Leaf & feather sway'); gw.add(P, 'parallax', 0, 3, 0.05).name('Parallax'); gw.add(P, 'drift', 0, 3, 0.05).name('Drift');
+gui.close(); gui.domElement.style.display = 'none';
+$('#guiBtn').addEventListener('click', () => { const s = gui.domElement.style.display === 'none'; gui.domElement.style.display = s ? '' : 'none'; if (s) gui.open(); });
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock(), ray = new THREE.Raycaster(), lampPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.6), hitP = new THREE.Vector3();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const k = n => 1 - Math.pow(1 - n, dt * 60);
+  sm.lerp(mouse, k(0.05));
+  prog += ((entered ? progT : -0.08) - prog) * k(leaving ? 0.06 : 0.035);
+  if (leaving) progT = Math.min(1, progT + dt * 0.6);
+  const p = THREE.MathUtils.clamp(prog, 0, 1);
+  placeCamera(t); updateCursor(k);
+  if (entered) setChapter(chapterAt(p));
+  shared.uTime.value = t; shared.uSwayAmt.value = P.sway;
+
+  // petals spawn where the cursor meets a plane just in front of the façade
+  ray.setFromCamera(mouse, camera); lampPlane.constant = -Math.min(1.6, camera.position.z - 1.5);
+  if (ray.ray.intersectPlane(lampPlane, hitP) && fine && entered && P.petals > 0) { pAccum = Math.min(pAccum + movedPx * 0.03 * P.petals, 5); while (pAccum >= 1) { spawnPetal(hitP); pAccum--; } }
+  if (!fine && entered && Math.random() < 0.03 * P.petals) spawnPetal(new THREE.Vector3((Math.random() - 0.5) * 6, 4, Math.min(1.6, camera.position.z - 2)));
+  movedPx = 0; updatePetals(dt, t);
+
+  // headline lives on the façade
+  const tv = entered && !leaving ? THREE.MathUtils.clamp(1 - prog * 6, 0, 1) : 0;
+  textMat.uniforms.uOpacity.value += (tv - textMat.uniforms.uOpacity.value) * k(0.06);
+  textMat.uniforms.uRise.value += ((entered ? 0 : 0.03) + Math.max(0, prog) * 0.35 - textMat.uniforms.uRise.value) * k(0.06);
+  $('#cta').style.opacity = tv; $('#cta').style.pointerEvents = tv > 0.5 ? 'auto' : 'none';
+
+  stepFluid(dt);
+  shared.uFluid.value = vel[0].texture;
+  const wu = waterMat.uniforms; wu.uReflect.value = P.reflect; wu.uRipple.value = P.ripple; wu.uFluidRipple.value = P.fluidRipple;
+
+  renderer.setRenderTarget(reflRT); renderer.render(reflScene, camera);
+  renderer.setRenderTarget(rt); renderer.render(scene, camera);
+  renderer.autoClear = false; renderer.render(textScene, fsCam); renderer.autoClear = true;
+  const pu = post.material.uniforms;
+  pu.u_time.value = t; pu.u_paper.value = P.paper; pu.u_pastel.value = P.pastel;
+  pu.u_lamp.value += ((fine && entered ? P.lamp : 0) - pu.u_lamp.value) * k(0.05); pu.u_lampUV.value.lerp(fp.x >= 0 ? fp : new THREE.Vector2(0.5, 0.5), k(0.15));
+  pu.u_bendAmount.value = P.lens ? P.bendAmount : 0; pu.u_maxDistort.value = P.lens ? P.maxDistort : 0;
+  pu.u_vignette.value = P.lens ? P.vignette : 0; pu.u_grain.value = P.lens ? P.grain : 0;
+  pu.u_fade.value += ((leaving ? 1 : 0) - pu.u_fade.value) * k(leaving ? 0.08 : 0.05);
+  renderer.setRenderTarget(null); renderer.render(postScene, fsCam);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+(async () => {
+  let done = 0; const tick = () => { pct.textContent = `Loading ${Math.round(10 + 80 * done / LAYERS.length)}%`; };
+  tick();
+  const fonts = Promise.all([document.fonts.load('italic 400 80px "Instrument Serif"'), document.fonts.load('500 80px "Inter Tight"')]).catch(() => {});
+  await Promise.all(LAYERS.map(async (L, i) => {
+    const img = await loadImg(L.src);
+    const c = cutOut(img, L.mode, L.seeds);
+    const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.minFilter = THREE.LinearMipmapLinearFilter;
+    L.aspect = img.width / img.height;
+    const mat = layerMat(tex, L); mat.uniforms.uZ.value = L.z;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, L.sway ? 24 : 1, L.sway ? 24 : 1), mat);
+    m.renderOrder = i; m.frustumCulled = false; scene.add(m); meshes[L.key] = m;
+    if (L.refl) { const r = new THREE.Mesh(m.geometry, mat); r.renderOrder = i; r.frustumCulled = false; reflScene.add(r); m.userData.refl = r; }
+    done++; tick();
+  }));
+  await fonts;
+  resize();
+  frame(); pct.textContent = 'Ready';
+  enterBtn.classList.add('on'); enterBtn.focus({ preventScroll: true });
+  enterBtn.addEventListener('click', () => { $('#intro').classList.add('gone'); document.body.classList.add('ready'); entered = true; progT = 0; setChapter(0); }, { once: true });
+})().catch(err => { pct.textContent = 'Could not load the artwork. Please refresh.'; console.error(err); });
+}
+</script>
+</body>
+</html>
