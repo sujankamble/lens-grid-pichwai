@@ -245,7 +245,8 @@ function layerMat(tex, o = {}) {
       uNod: { value: new THREE.Vector4(...(o.nod || [0, 0, 1, 0])) }, uDip: { value: new THREE.Vector4(...(o.dip || [0, 0, 1, 0])) },
       uTail: { value: new THREE.Vector4(...(o.tail || [0, 0, 1, 0])) }, uTail2: { value: new THREE.Vector4(...(o.tail2 || [0, 0, 1, 0])) },
       uTurn: { value: new THREE.Vector4(...(o.turn || [0, 0, 1, 0])) }, uFan: { value: new THREE.Vector4(...(o.fan || [0.5, 0.5, 0.5, 0])) }, uShift: { value: new THREE.Vector4(...(o.shift || [0, 0, 0, 0])) },
-      uRelief: { value: o.relief || 0 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
+      uRelief: { value: o.relief || 0 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+      uMute: { value: o.mute || 0 }, uEdgeF: { value: new THREE.Vector4(...(o.edgeF || [0, 0, 0, 0])) } },
     vertexShader: `uniform float uTime; uniform sampler2D uFluid; uniform float uSway; uniform float uSwayMode; uniform float uSwayAmt; uniform float uPush;
       uniform vec4 uNod; uniform vec4 uDip; uniform vec4 uTail; uniform vec4 uTail2; uniform float uAspectL; uniform vec4 uTurn; uniform vec4 uFan; uniform vec4 uShift;
       varying vec2 vUv; varying float vWY;
@@ -281,6 +282,9 @@ function layerMat(tex, o = {}) {
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uOpacity; uniform float uCamZ; uniform float uZ; uniform float uCut; uniform vec2 uFadeR; uniform float uFeather; varying vec2 vUv; varying float vWY;
       uniform float uRelief; uniform vec2 uTexel; uniform vec2 uMouseS; uniform float uReliefR; uniform float uReliefOn; uniform float uReliefStatic;
+      uniform float uMute; uniform vec4 uEdgeF;
+      float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
       // height of the painted surface: motif shapes from alpha, carved detail from brightness
       float hgt(vec2 uv){ vec4 t = texture2D(map, uv); return t.a * (0.55 + 0.45 * dot(t.rgb, vec3(0.299, 0.587, 0.114))); }
       void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.02 || uOpacity < 0.005) discard;
@@ -297,6 +301,16 @@ function layerMat(tex, o = {}) {
             float sh = dot(n, normalize(vec3(-0.45, 0.6, 0.65)));
             float cs = smoothstep(0.0, 0.25, hgt(vUv + L2 * tx * 4.0) - h0);                // contact shadow cast by the detail beside it
             c.rgb *= 1.0 + lift * ((sh - 0.6) * 1.9 + max(det, 0.0) * 0.22 - cs * 0.55); } }
+        // painted crops on the edge foliage dissolve along an irregular, leaf-sized edge instead of a straight line (l, r, t, b widths in uv)
+        if (dot(uEdgeF, vec4(1.)) > 0.0) { float n = vn(vUv * vec2(14., 20.)) * 0.65 + vn(vUv * vec2(41., 57.)) * 0.35;
+          vec4 dE = vec4(vUv.x, 1. - vUv.x, 1. - vUv.y, vUv.y);
+          for (int i = 0; i < 4; i++) { float w = uEdgeF[i]; if (w > 0.0) c.a *= smoothstep(w * (0.15 + 0.85 * n), w * (0.15 + 0.85 * n) + 0.012, dE[i]); }
+          if (c.a < 0.02) discard; }
+        // edge foliage sits back in the courtyard: muted toward the painting's sage, with the brightest fruit and blossoms calmed most
+        if (uMute > 0.0) { float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+          float warm = smoothstep(0.02, 0.2, c.r - c.g * 0.85) + smoothstep(0.1, 0.35, min(c.r, c.g) - c.b) * 0.7;   // pinks, mango yellows
+          c.rgb = mix(c.rgb, vec3(l) * vec3(0.97, 1.02, 0.98), uMute * (0.18 + 0.3 * smoothstep(0.25, 0.6, sat) + 0.2 * clamp(warm, 0., 1.)));
+          c.rgb = mix(c.rgb, vec3(0.6, 0.69, 0.6), uMute * 0.12); c.rgb *= 1.0 - uMute * 0.05; }
         if (vWY < uCut) { c.rgb = mix(c.rgb, vec3(0.62, 0.8, 0.8), 0.5); c.a *= 0.4; }   // legs below the waterline look submerged
         float fade = smoothstep(uFadeR.x, uFadeR.y, uCamZ - uZ);
         if (uFeather > 0.0) { float e = min(min(vUv.x, 1. - vUv.x), 1. - vUv.y); fade *= smoothstep(0.0, uFeather, e); }   // soft sides and top; the base stays grounded on the floor
@@ -321,8 +335,8 @@ const LAYERS = [
   { key: 'door', src: 'assets/door.jpg', z: -3, w: 10.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.45]], refl: true, fadeR: [0.02, 0.25] },
   { key: 'facade', src: 'assets/facade.jpg', z: 0, w: 11.2, bottom: WATER_Y - 0.05, mode: 'flood', seeds: [[0.5, 0.6]], refl: true, fadeR: [0.02, 0.25], relief: 0.85 },
   // painted foliage standing at the wall ends (just in front of the façade, behind the perched peacock), so the ends never show
-  { key: 'edgeL', src: 'assets/foliage-right.jpg', z: 0.1, w: 4.4, cx: -7.45, bottom: WATER_Y - 0.3, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25] },
-  { key: 'edgeR', src: 'assets/foliage-left.jpg', z: 0.1, w: 4.4, cx: 7.45, bottom: WATER_Y - 0.3, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25] },
+  { key: 'edgeL', src: 'assets/foliage-right.jpg', flip: true, z: 0.1, w: 6.4, cx: -4.95, bottom: WATER_Y - 0.9, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25], mute: 1, edgeF: [0, 0.06, 0.05, 0.05] },
+  { key: 'edgeR', src: 'assets/foliage-left.jpg', flip: true, z: 0.1, w: 6.4, cx: 5.75, bottom: WATER_Y - 0.9, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25], mute: 1, edgeF: [0.06, 0, 0.06, 0.05] },
   { key: 'perch', src: 'assets/peacock-perch.jpg', z: 0.18, w: 2.2, cx: -3.75, cy: -0.25, mode: 'flood', anim: true, refl: true,
     nod: [0.83, 0.9, 0.09, 0.014], tail: [0.22, 0.2, 0.3, 0.014], turn: [0.845, 0.9, 0.075, 0], fan: [0.56, 0.56, 0.42, 0] },
   { key: 'drink', src: 'assets/peacock-drink.jpg', z: 1.3, w: 2.3, cx: 2.7, cy: -1.05, mode: 'flood', anim: true, push: 0.4,
