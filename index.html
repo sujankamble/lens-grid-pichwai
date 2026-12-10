@@ -121,7 +121,7 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
   <a class="brand" href="index.html" data-hot>lens<i>/grid</i> studio</a>
   <nav>
     <a href="index.html" aria-current="page" data-hot>Index</a>
-    <a href="work.html" data-hot>Work</a>
+    <a href="#work" data-hot>Work</a>
     <a href="https://github.com/sujankamble/lens-grid-pichwai" data-hot>Source</a>
     <button class="round" id="menuBtn" aria-label="Open menu" aria-expanded="false" data-hot><span class="dots"><i></i><i></i></span></button>
   </nav>
@@ -129,12 +129,12 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
 
 <div id="menu" role="dialog" aria-label="Menu">
   <a href="index.html" data-hot><small>01</small>Index</a>
-  <a href="work.html" data-hot><small>02</small>Work</a>
+  <a href="#work" data-hot><small>02</small>Work</a>
   <a href="https://github.com/sujankamble/lens-grid-pichwai" data-hot><small>03</small>Source</a>
   <p>A painted palace in layered parallax. Scroll to step through the doorways; your cursor carries lamplight, scatters lotus petals and ripples the pond.</p>
 </div>
 
-<a id="cta" href="work.html" data-hot>View our work <svg class="arw" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 3.5V10H3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
+<a id="cta" href="#work" data-hot>View our work <svg class="arw" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 3.5V10H3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></a>
 
 <div id="chap" aria-live="polite"><div class="in"><small id="chapN">01 · Façade</small><b id="chapT">Painted jharokhas</b><span id="chapD">Teal walls and gold-trimmed arches. Your cursor carries the lamplight.</span></div></div>
 <nav id="rail" aria-label="Chapters"></nav>
@@ -142,7 +142,7 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
 <div class="bar">
   <div class="left">
     <button class="round" id="fxBtn" aria-label="Toggle lens effects" title="Toggle lens effects (L)" data-hot><span class="bars"><i></i><i></i><i></i><i></i></span></button>
-    <a class="pill" href="work.html" data-hot>Explore the work grid</a>
+    <a class="pill" href="#work" data-hot>Explore the work grid</a>
   </div>
   <button class="round" id="guiBtn" aria-label="Open effect settings" title="Effect settings" data-hot><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18M5 7.5h14M5 16.5h14"/></svg></button>
   <span class="copy">©2026</span>
@@ -599,7 +599,7 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 }));
 const postScene = new THREE.Scene(); post.frustumCulled = false; postScene.add(post);
 
-/* ---------- the work grid, shown over the reflecting pool (same projects and covers as work.html) ---------- */
+/* ---------- the work grid, shown over the reflecting pool (twelve sample projects with procedural covers) ---------- */
 const DATA = [
   ['Monolith', 'Immersive Website', 'digital'], ['Desk OS', 'Website Design', 'digital'],
   ['Orbit Lab', 'Interactive Globe', 'digital'], ['Contour', 'Generative Motion', 'motion'],
@@ -828,7 +828,7 @@ addEventListener('keydown', e => {
 });
 function toggleFx() { P.lens = !P.lens; document.body.classList.toggle('fx-off', !P.lens); gui.controllersRecursive().forEach(c => c.updateDisplay()); }
 $('#fxBtn').addEventListener('click', toggleFx);
-document.querySelectorAll('a[href="work.html"]').forEach(a => { a.setAttribute('href', '#work'); a.addEventListener('click', e => {
+document.querySelectorAll('a[href="#work"]').forEach(a => { a.addEventListener('click', e => {
   e.preventDefault(); if (!entered || leaving) return; goWork();
 }); });
 

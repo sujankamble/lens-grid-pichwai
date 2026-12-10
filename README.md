@@ -14,9 +14,9 @@ A painted Pichwai-style palace in layered 3D parallax, in soft pastel blue-green
 
 **Cursor effects:** warm lamplight follows the cursor, lotus petals fall and ripple the pond, a GPU fluid simulation stirs the water and nudges the plants, and leaves and the peacock's tail sway. A final pass adds a pastel colour grade, handmade-paper texture, a light lens effect and grain.
 
-**Work page (`work.html`):** a filmic three.js project grid.
+**Selected work:** at the reflecting pool, keep scrolling and the project grid (heading, filters and twelve sample projects with procedural covers) rises over the live pool; scroll back up to return to the scene. Work, View our work and Explore the work grid fly straight there, and so do the End key and `#work` links. The old `work.html` now redirects here.
 
-**Controls:** scroll or arrow keys to step through the arches, the dots on the right jump between chapters, press **L** to toggle the lens, the globe button opens settings (including the pastel grade).
+**Controls:** scroll or arrow keys to step through the arches and on into the work grid, the dots on the right jump between chapters, press **L** to toggle the lens, the globe button opens settings (including the pastel grade).
 
 The artwork layers in `assets/` were AI-generated for this project and painted on white; the page cuts them out in the browser.
 
