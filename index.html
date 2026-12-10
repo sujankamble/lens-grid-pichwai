@@ -7,7 +7,7 @@
 <meta name="description" content="A painted Pichwai-style palace in layered parallax: teal jharokhas with gold-trimmed arches, a nested doorway, a painted garden you fly through, and a bird's-eye view over a reflecting pool with flamingos and doves. The cursor carries lamplight, scatters lotus petals and stirs the water.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#12302b;--ivory:#fbf3e2;--gold:#d9a441;--ease:cubic-bezier(.19,1,.22,1)}
 *{box-sizing:border-box;min-width:0}
@@ -88,6 +88,27 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
 @media (hover:none),(pointer:coarse){#cur,#dot{display:none}}
 
 .lil-gui.root{position:fixed;bottom:84px;right:max(2.4vw,16px);z-index:6;--width:260px;--font-family:"Inter Tight",system-ui,sans-serif;--font-size:12px;--input-font-size:12px}
+.wk{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(transparent 0,#000 104px);mask-image:linear-gradient(transparent 0,#000 104px)}
+.wk-in{position:absolute;left:0;right:0;top:0;padding:120px max(2.4vw,16px) 120px;will-change:transform}
+.wk h2{margin:0;text-align:center;font-weight:600;font-size:clamp(40px,6vw,84px);line-height:1.02;letter-spacing:-.045em;color:var(--ivory);text-shadow:0 2px 28px rgba(10,40,35,.55),0 1px 3px rgba(10,40,35,.35)}
+.wk h2 i{font-family:"Instrument Serif",serif;font-weight:400;letter-spacing:-.01em}
+.wk-pills{display:flex;width:max-content;max-width:100%;margin:18px auto 0;flex-wrap:wrap;justify-content:center;gap:4px;padding:4px;border-radius:99px;background:rgba(251,243,226,.55);backdrop-filter:blur(10px);pointer-events:auto}
+.wk-pills button{font:inherit;font-size:14px;color:var(--ink);background:var(--ivory);border:1px solid rgba(18,48,43,.14);border-radius:99px;padding:8px 14px;min-height:36px;transition:background .4s var(--ease),color .4s var(--ease)}
+.wk-pills button sup{font-size:10px;margin-left:2px}
+.wk-pills button[aria-pressed=true]{background:var(--ink);color:var(--ivory);border-color:var(--ink)}
+.wk-pills button:focus-visible,.wk-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:max(24px,2.5vw);width:min(78vw,1500px);margin:44px auto 0}
+.wk-card{all:unset;display:block;pointer-events:auto;padding:10px 10px 14px;border-radius:16px;background:rgba(251,243,226,.9);box-shadow:0 18px 50px rgba(10,40,35,.28);transition:transform .6s var(--ease),box-shadow .6s var(--ease),opacity .5s var(--ease)}
+.wk-card:hover{transform:translateY(-4px);box-shadow:0 26px 60px rgba(10,40,35,.34)}
+.wk-card canvas{display:block;width:100%;height:auto;aspect-ratio:1024/538;border-radius:9px}
+.wk-card .lab{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:12px 6px 0;color:var(--ink);line-height:1.25}
+.wk-card .lab b{display:block;font-weight:600;font-size:clamp(16px,1.25vw,20px)}
+.wk-card .lab span{display:block;font-size:clamp(14px,1.05vw,17px);opacity:.75}
+.wk-card[hidden]{display:none}
+.wk-note{margin:40px auto 0;text-align:center;font-size:13px;color:var(--ivory);text-shadow:0 1px 12px rgba(10,40,35,.7)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;z-index:8;background:var(--ink);color:var(--ivory);border-radius:99px;padding:10px 18px;font-size:14px;pointer-events:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:700px){.wk-grid{grid-template-columns:1fr;width:min(100%,620px)}.wk-in{padding-top:100px}}
 @media (max-width:700px){nav a{display:none}.bar{grid-template-columns:auto 1fr auto}.pill{height:44px;padding:0 18px}#rail{display:none}#chap{bottom:84px}#chap span{display:none}.lil-gui.root{left:16px;right:16px;--width:auto;max-height:45vh;overflow:auto}}
 @media (prefers-reduced-motion:reduce){.bars i{animation:none;height:6px}}
 </style>
@@ -126,6 +147,16 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
   <button class="round" id="guiBtn" aria-label="Open effect settings" title="Effect settings" data-hot><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18M5 7.5h14M5 16.5h14"/></svg></button>
   <span class="copy">©2026</span>
 </div>
+
+<section class="wk" id="works" aria-label="Selected work" aria-hidden="true">
+  <div class="wk-in" id="worksIn">
+    <h2>Selected <i>work</i></h2>
+    <div class="wk-pills" id="wkPills" role="group" aria-label="Filter projects"></div>
+    <div class="wk-grid" id="wkGrid"></div>
+    <p class="wk-note">Covers and project names are generated samples</p>
+  </div>
+</section>
+<div id="toast" role="status"></div>
 
 <div id="intro">
   <div>
@@ -568,6 +599,141 @@ const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMater
 }));
 const postScene = new THREE.Scene(); post.frustumCulled = false; postScene.add(post);
 
+/* ---------- the work grid, shown over the reflecting pool (same projects and covers as work.html) ---------- */
+const DATA = [
+  ['Monolith', 'Immersive Website', 'digital'], ['Desk OS', 'Website Design', 'digital'],
+  ['Orbit Lab', 'Interactive Globe', 'digital'], ['Contour', 'Generative Motion', 'motion'],
+  ['Signal Fest', 'Festival Identity', 'branding'], ['Archway', '3D Interior Study', 'experiment'],
+  ['Bloom Skin', 'Campaign Visuals', 'branding'], ['Tide Report', 'Data Story', 'digital'],
+  ['Prism', 'Shader Experiment', 'experiment'], ['Halo', 'Product Film', 'motion'],
+  ['Blockwork', 'Brand Identity', 'branding'], ['Fieldnotes', 'WebGL Particles', 'experiment']
+];
+const CW = 1024, CH = 538;
+const lg = (x, x0, y0, x1, y1, stops) => { const g = x.createLinearGradient(x0, y0, x1, y1); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g; };
+const rg = (x, cx, cy, r, stops) => { const g = x.createRadialGradient(cx, cy, 0, cx, cy, r); stops.forEach((c, i) => g.addColorStop(i / (stops.length - 1), c)); return g; };
+const DRAW = {
+  Monolith(x) {
+    x.fillStyle = lg(x, 0, 0, 0, CH, ['#0a1640', '#1d3f8f', '#08122e']); x.fillRect(0, 0, CW, CH);
+    x.fillStyle = '#0b1a44'; x.beginPath(); x.moveTo(0, 380); x.quadraticCurveTo(220, 250, 420, 380); x.fill();
+    x.beginPath(); x.moveTo(600, 380); x.quadraticCurveTo(860, 230, CW, 330); x.lineTo(CW, 380); x.fill();
+    x.shadowColor = '#7cc2ff'; x.shadowBlur = 80;
+    x.fillStyle = lg(x, 0, 140, 0, 380, ['#cfe9ff', '#5d9cf0', '#2a5bc4']); x.fillRect(400, 150, 230, 230);
+    x.shadowBlur = 0; x.fillStyle = 'rgba(255,255,255,.35)'; x.beginPath(); x.moveTo(400, 150); x.lineTo(450, 115); x.lineTo(680, 115); x.lineTo(630, 150); x.fill();
+    x.fillStyle = 'rgba(20,60,150,.6)'; x.beginPath(); x.moveTo(630, 150); x.lineTo(680, 115); x.lineTo(680, 345); x.lineTo(630, 380); x.fill();
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(150,200,255,${0.05 + Math.random() * 0.15})`; x.fillRect(Math.random() * CW, 385 + i * 4, 60 + Math.random() * 300, 1.5); }
+  },
+  'Desk OS'(x) {
+    x.fillStyle = lg(x, 0, 0, 0, CH, ['#d8c6b2', '#bda48c']); x.fillRect(0, 0, CW, CH);
+    x.fillStyle = '#8d6e55'; x.fillRect(0, 430, CW, 108);
+    x.fillStyle = '#1b1b1f'; x.beginPath(); x.roundRect(300, 120, 440, 290, 14); x.fill();
+    const cols = ['#ff6b4a', '#ffd166', '#06d6a0', '#118ab2', '#ef476f', '#f4f1de'];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) { x.fillStyle = cols[(r * 7 + c) % 6]; x.fillRect(330 + c * 56, 150 + r * 62, 44, 50); }
+    x.fillStyle = '#b9b9be'; x.beginPath(); x.moveTo(270, 410); x.lineTo(770, 410); x.lineTo(800, 440); x.lineTo(240, 440); x.fill();
+    x.fillStyle = '#5a7a4f'; x.beginPath(); x.ellipse(140, 300, 60, 120, -0.3, 0, 7); x.fill();
+    x.fillStyle = '#6f8fb3'; x.fillRect(850, 330, 70, 100);
+  },
+  'Orbit Lab'(x) {
+    x.fillStyle = rg(x, 512, 300, 700, ['#0d3a52', '#04131f']); x.fillRect(0, 0, CW, CH);
+    x.shadowColor = '#8fd3ff'; x.shadowBlur = 70;
+    x.fillStyle = rg(x, 440, 260, 300, ['#8fcbe9', '#2b6a99', '#0a2438']); x.beginPath(); x.arc(512, 330, 230, 0, 7); x.fill();
+    x.shadowBlur = 0; x.save(); x.beginPath(); x.arc(512, 330, 230, 0, 7); x.clip();
+    x.fillStyle = 'rgba(190,170,120,.65)'; [[430, 260, 70, 40], [560, 330, 90, 55], [470, 420, 50, 30], [620, 220, 40, 25]].forEach(([a, b, c, d]) => { x.beginPath(); x.ellipse(a, b, c, d, 0.6, 0, 7); x.fill(); });
+    x.fillStyle = 'rgba(0,0,0,.45)'; x.beginPath(); x.arc(640, 400, 260, 0, 7); x.fill(); x.restore();
+    for (let i = 0; i < 120; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.6})`; x.fillRect(Math.random() * CW, Math.random() * CH, 1.5, 1.5); }
+  },
+  Contour(x) {
+    x.fillStyle = '#14110d'; x.fillRect(0, 0, CW, CH); x.lineWidth = 2;
+    for (let k = 0; k < 44; k++) {
+      x.strokeStyle = `rgba(214,180,120,${0.25 + 0.5 * Math.sin(k * 0.4) ** 2})`; x.beginPath();
+      for (let px = 0; px <= CW; px += 8) { const y = -20 + k * 13 + Math.sin(px * 0.009 + k * 0.3) * 34 + Math.sin(px * 0.023 - k * 0.5) * 16; px ? x.lineTo(px, y) : x.moveTo(px, y); }
+      x.stroke();
+    }
+  },
+  'Signal Fest'(x) {
+    x.fillStyle = lg(x, 0, 0, CW, 0, ['#ff5a36', '#ff9ad5', '#7b6cff']); x.fillRect(0, 0, CW, CH);
+    x.font = '800 210px "Inter Tight", sans-serif'; x.textBaseline = 'middle';
+    x.fillStyle = 'rgba(255,255,255,.9)'; x.fillText('SIGNAL', -40, 280);
+    x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 3; x.strokeText('SIGNAL', 120, 110); x.strokeText('SIGNAL', 120, 450);
+  },
+  Archway(x) {
+    x.fillStyle = '#edd9d2'; x.fillRect(0, 0, CW, CH);
+    x.fillStyle = lg(x, 0, 380, 0, CH, ['#c9b8c8', '#9f9bc0']); x.fillRect(0, 380, CW, 158);
+    [[110, 170], [430, 170], [750, 170]].forEach(([ax, w]) => {
+      x.fillStyle = '#f6e8e2'; x.fillRect(ax - 40, 40, w + 80, 340);
+      x.fillStyle = lg(x, 0, 90, 0, 380, ['#c8d4f5', '#e8c9dc']); x.beginPath(); x.moveTo(ax, 380); x.lineTo(ax, 90 + w / 2); x.arc(ax + w / 2, 90 + w / 2, w / 2, Math.PI, 0); x.lineTo(ax + w, 380); x.fill();
+      x.fillStyle = 'rgba(246,232,226,.35)'; x.fillRect(ax - 40, 392, w + 80, 70);
+    });
+  },
+  'Bloom Skin'(x) {
+    x.fillStyle = lg(x, 0, 0, CW, CH, ['#f6d5e3', '#cfd8ff']); x.fillRect(0, 0, CW, CH);
+    [['#ffb3c7', 200, 160, 220], ['#b8c7ff', 800, 380, 260], ['#ffe2a8', 620, 120, 180], ['#d6b8ff', 330, 430, 200]].forEach(([c, a, b, r]) => { x.fillStyle = rg(x, a, b, r, [c, 'rgba(255,255,255,0)']); x.fillRect(0, 0, CW, CH); });
+    x.shadowColor = 'rgba(80,40,80,.25)'; x.shadowBlur = 40; x.shadowOffsetY = 20;
+    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(452, 120, 120, 300, 30); x.fill();
+    x.shadowColor = 'transparent'; x.fillStyle = '#f0a3bb'; x.beginPath(); x.roundRect(472, 90, 80, 50, 12); x.fill();
+  },
+  'Tide Report'(x) {
+    x.fillStyle = lg(x, 0, 0, 0, CH, ['#ffe9d6', '#f7c6a3', '#2f5d8a', '#163a5e']); x.fillRect(0, 0, CW, CH);
+    x.fillStyle = 'rgba(255,240,220,.9)'; x.beginPath(); x.arc(760, 230, 60, 0, 7); x.fill();
+    for (let k = 0; k < 14; k++) {
+      x.strokeStyle = `rgba(255,255,255,${0.15 + k * 0.03})`; x.lineWidth = 2; x.beginPath();
+      for (let px = 0; px <= CW; px += 10) { const y = 300 + k * 17 + Math.sin(px * 0.02 + k) * (3 + k * 0.6); px ? x.lineTo(px, y) : x.moveTo(px, y); }
+      x.stroke();
+    }
+  },
+  Prism(x) {
+    x.fillStyle = '#101018'; x.fillRect(0, 0, CW, CH); x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 26; i++) {
+      const cx = 200 + Math.random() * 620, cy = 60 + Math.random() * 420, s = 60 + Math.random() * 160, h = (i * 37) % 360;
+      x.fillStyle = `hsla(${h},70%,55%,.22)`; x.beginPath(); x.moveTo(cx, cy - s); x.lineTo(cx + s, cy + s * 0.7); x.lineTo(cx - s, cy + s * 0.7); x.fill();
+    }
+    x.globalCompositeOperation = 'source-over';
+  },
+  Halo(x) {
+    x.fillStyle = '#050505'; x.fillRect(0, 0, CW, CH);
+    x.shadowColor = '#ffb36b'; x.shadowBlur = 70; x.strokeStyle = '#ffcf99'; x.lineWidth = 22;
+    x.beginPath(); x.arc(512, 269, 170, 0, 7); x.stroke();
+    x.shadowBlur = 30; x.fillStyle = rg(x, 490, 250, 70, ['#fff3e0', '#c9864a']); x.beginPath(); x.arc(512, 269, 60, 0, 7); x.fill();
+  },
+  Blockwork(x) {
+    x.fillStyle = '#efe6da'; x.fillRect(0, 0, CW, CH);
+    const box = (cx, cy, s, h, c) => {
+      x.fillStyle = c[0]; x.beginPath(); x.moveTo(cx, cy - h); x.lineTo(cx + s, cy - h - s / 2); x.lineTo(cx, cy - h - s); x.lineTo(cx - s, cy - h - s / 2); x.fill();
+      x.fillStyle = c[1]; x.beginPath(); x.moveTo(cx - s, cy - h - s / 2); x.lineTo(cx, cy - h); x.lineTo(cx, cy); x.lineTo(cx - s, cy - s / 2); x.fill();
+      x.fillStyle = c[2]; x.beginPath(); x.moveTo(cx + s, cy - h - s / 2); x.lineTo(cx, cy - h); x.lineTo(cx, cy); x.lineTo(cx + s, cy - s / 2); x.fill();
+    };
+    const pal = [['#f4c9a8', '#d98c5f', '#b9643d'], ['#f2e3c9', '#cdb38a', '#a8895c'], ['#e8b4a0', '#c66f55', '#97492f']];
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) box(150 + c * 150 + (r % 2) * 75, 200 + r * 85, 60, 20 + ((r * 7 + c * 3) % 5) * 22, pal[(r + c) % 3]);
+  },
+  Fieldnotes(x) {
+    x.fillStyle = '#0f2a1f'; x.fillRect(0, 0, CW, CH);
+    for (let r = 1; r < 28; r++) {
+      const z = r / 28, y = 120 + z * z * 420, s = 0.6 + z * 4;
+      for (let c = -20; c <= 20; c++) { const px = 512 + c * (10 + z * 40); x.fillStyle = `rgba(200,242,160,${0.2 + z * 0.7})`; x.beginPath(); x.arc(px, y + Math.sin(c * 0.5 + r) * 4 * z, s, 0, 7); x.fill(); }
+    }
+  }
+};
+const CATS = [['all', 'All'], ['branding', 'Branding'], ['digital', 'Digital'], ['motion', 'Motion'], ['experiment', 'Experiment']];
+const wk = $('#works'), wkIn = $('#worksIn'), wkGrid = $('#wkGrid'), wkPills = $('#wkPills');
+wkGrid.innerHTML = DATA.map(([n, k, c]) => `<button type="button" class="wk-card" data-cat="${c}" data-hot tabindex="-1"><canvas width="${CW}" height="${CH}" aria-hidden="true"></canvas><span class="lab"><span><b>${n}</b><span>${k}</span></span><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 3.5V10H3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>`).join('');
+const wkCards = [...wkGrid.children];
+const drawCovers = () => wkCards.forEach((el, i) => { const x = el.querySelector('canvas').getContext('2d'); x.save(); DRAW[DATA[i][0]](x); x.restore(); });
+drawCovers(); document.fonts && document.fonts.ready.then(drawCovers);   // the festival cover uses the display font
+wkPills.innerHTML = CATS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === 'all'}" data-hot tabindex="-1">${l}<sup>${k === 'all' ? DATA.length : DATA.filter(d => d[2] === k).length}</sup></button>`).join('');
+wkPills.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+  wkPills.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+  wkCards.forEach(c => { c.hidden = !(b.dataset.k === 'all' || c.dataset.cat === b.dataset.k); }); gyT = Math.min(gyT, gyMax()); });
+const toastEl = $('#toast'); let toastT;
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1800); }
+wkGrid.addEventListener('click', e => { const c = e.target.closest('.wk-card'); if (c) toast(`${c.querySelector('b').textContent}: a case study would open here`); });
+// grid scroll: once the journey reaches the reflecting pool, the same scroll lifts the grid up from the bottom
+let gy = 0, gyT = 0, seek = false;   // seek: a Work link is flying the camera to the pool
+const gyMax = () => innerHeight + Math.max(0, wkIn.offsetHeight - innerHeight);
+function scrollJourney(dp, dpx) {
+  if (gyT > 0 || (progT >= 1 && dpx > 0)) { gyT = THREE.MathUtils.clamp(gyT + dpx, 0, gyMax()); return; }
+  progT = THREE.MathUtils.clamp(progT + dp, 0, 1);
+}
+function goWork() { menu.classList.remove('open'); document.body.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', false); progT = 1; gyT = Math.min(innerHeight, gyMax()); seek = true; }
+
 /* ---------- chapters: scroll steps through the façade arch, then the inner doorway ---------- */
 const CHAPTERS = [
   { t: 0, n: '01 · Façade', title: 'Painted jharokhas', d: 'Teal walls and gold-trimmed arches. Your cursor carries the lamplight.' },
@@ -586,7 +752,7 @@ function camAt(p) {
 const chapterAt = p => { let i = 0; CHAPTERS.forEach((c, k) => { if (p >= c.t - 0.04) i = k; }); return i; };
 const rail = $('#rail');
 rail.innerHTML = CHAPTERS.map((c, i) => `<button type="button" data-i="${i}" aria-label="Go to ${c.title}" data-hot><span>${c.title}</span><i></i></button>`).join('');
-rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b && entered) progT = CHAPTERS[+b.dataset.i].t + (+b.dataset.i ? 0.06 : 0); });
+rail.addEventListener('click', e => { const b = e.target.closest('button'); if (b && entered) { gyT = 0; progT = CHAPTERS[+b.dataset.i].t + (+b.dataset.i ? 0.06 : 0); } });
 let shownChap = -1;
 function setChapter(i) { if (i === shownChap) return; shownChap = i; const c = CHAPTERS[i], el = $('#chap'); el.classList.add('swap');
   setTimeout(() => { $('#chapN').textContent = c.n; $('#chapT').textContent = c.title; $('#chapD').textContent = c.d; el.classList.remove('swap'); }, 350);
@@ -598,8 +764,9 @@ function placeCamera(t) {
   const c = camAt(prog), pr = THREE.MathUtils.clamp(prog, 0, 1), dr = P.drift;
   const par = P.parallax * THREE.MathUtils.lerp(1, 0.35, pr);
   const fov = baseFov + c.f; if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
-  camera.position.set(sm.x * 0.55 * par + Math.sin(t * 0.3) * 0.05 * dr, c.y + sm.y * 0.28 * par + Math.sin(t * 0.23 + 1) * 0.04 * dr, c.z);
-  camera.lookAt(camera.position.x * 0.35, c.ly + (camera.position.y - c.y) * 0.35, c.z - 10);
+  const gp = THREE.MathUtils.smoothstep(gy / H, 0, 1.6) * (reduce ? 0.3 : 1);   // while the grid scrolls over the pool, the scene drifts gently behind it
+  camera.position.set(sm.x * 0.55 * par + Math.sin(t * 0.3) * 0.05 * dr, c.y + sm.y * 0.28 * par + Math.sin(t * 0.23 + 1) * 0.04 * dr + gp * 0.14, c.z);
+  camera.lookAt(camera.position.x * 0.35, c.ly + (camera.position.y - c.y) * 0.35 + gp * 0.2, c.z - 10);
   shared.uCamZ.value = c.z;
 }
 
@@ -644,24 +811,26 @@ function updateCursor(k) {
 }
 
 /* ---------- interactions ---------- */
-addEventListener('wheel', e => { if (!entered || leaving) return; progT = THREE.MathUtils.clamp(progT + e.deltaY * (e.deltaMode === 1 ? 0.012 : 0.00045), 0, 1); }, { passive: true });
+addEventListener('wheel', e => { if (!entered || leaving) return; scrollJourney(e.deltaY * (e.deltaMode === 1 ? 0.012 : 0.00045), e.deltaY * (e.deltaMode === 1 ? 40 : 1)); }, { passive: true });
 let ty = null;
 addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
-addEventListener('touchmove', e => { if (ty == null || !entered) return; progT = THREE.MathUtils.clamp(progT + (ty - e.touches[0].clientY) * 0.0016, 0, 1); ty = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchmove', e => { if (ty == null || !entered) return; scrollJourney((ty - e.touches[0].clientY) * 0.0016, (ty - e.touches[0].clientY) * 1.4); ty = e.touches[0].clientY; }, { passive: true });
 const menu = $('#menu'), menuBtn = $('#menuBtn');
 menuBtn.addEventListener('click', () => { const o = menu.classList.toggle('open'); document.body.classList.toggle('menu-open', o); menuBtn.setAttribute('aria-expanded', o); menuBtn.setAttribute('aria-label', o ? 'Close menu' : 'Open menu'); });
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input')) return;
   if (e.key === 'Escape') { menu.classList.remove('open'); document.body.classList.remove('menu-open'); menuBtn.setAttribute('aria-expanded', false); }
   if (e.key === 'l' || e.key === 'L') toggleFx();
-  const step = { ArrowDown: 0.06, ArrowUp: -0.06, PageDown: 0.3, PageUp: -0.3, ' ': 0.3, End: 1, Home: -1 }[e.key];
-  if (step && entered) { e.preventDefault(); progT = THREE.MathUtils.clamp(progT + step, 0, 1); }
+  const step = { ArrowDown: 0.06, ArrowUp: -0.06, PageDown: 0.3, PageUp: -0.3, ' ': 0.3 }[e.key];
+  if (step && entered) { e.preventDefault(); scrollJourney(step, step * innerHeight * 2.5); }
+  if (entered && e.key === 'Home') { e.preventDefault(); gyT = 0; progT = 0; }
+  if (entered && e.key === 'End') { e.preventDefault(); goWork(); }
 });
 function toggleFx() { P.lens = !P.lens; document.body.classList.toggle('fx-off', !P.lens); gui.controllersRecursive().forEach(c => c.updateDisplay()); }
 $('#fxBtn').addEventListener('click', toggleFx);
-document.querySelectorAll('a[href="work.html"]').forEach(a => a.addEventListener('click', e => {
-  if (e.metaKey || e.ctrlKey || leaving) return; e.preventDefault(); leaving = true; setTimeout(() => { location.href = 'work.html'; }, 900);
-}));
+document.querySelectorAll('a[href="work.html"]').forEach(a => { a.setAttribute('href', '#work'); a.addEventListener('click', e => {
+  e.preventDefault(); if (!entered || leaving) return; goWork();
+}); });
 
 /* ---------- settings ---------- */
 const gui = new GUI({ title: 'Effect settings' });
@@ -679,8 +848,14 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   const k = n => 1 - Math.pow(1 - n, dt * 60);
   sm.lerp(mouse, k(0.05));
-  prog += ((entered ? progT : -0.08) - prog) * k(leaving ? 0.06 : 0.035);
+  prog += ((entered ? progT : -0.08) - prog) * k(leaving ? 0.06 : seek ? 0.07 : 0.035); if (seek && (prog > 0.985 || progT < 1)) seek = false;
   if (leaving) progT = Math.min(1, progT + dt * 0.6);
+  if (gyT > 0 && progT < 1) gyT = Math.max(0, gyT - dt * H * 3);   // the grid only lives at the reflecting pool
+  { const g2 = prog > 0.985 ? gyT : 0; gy += (g2 - gy) * k(0.12); if (Math.abs(g2 - gy) < 0.3) gy = g2; }   // rises only once the camera has arrived at the pool
+  { const gv = gy > 0.5; wkIn.style.transform = `translate3d(0,${(H - gy).toFixed(1)}px,0)`; wk.style.visibility = gv ? 'visible' : 'hidden';
+    if (gv !== wk._on) { wk._on = gv; wk.setAttribute('aria-hidden', !gv); wk.querySelectorAll('button').forEach(b => b.tabIndex = gv ? 0 : -1); }
+    const f = THREE.MathUtils.clamp(gy / (H * 0.3), 0, 1), o = f > 0 ? String(1 - f) : '';
+    for (const el of [$('#chap'), $('#rail'), $('.bar')]) { el.style.opacity = o; el.style.pointerEvents = f > 0.6 ? 'none' : ''; } }
   const p = THREE.MathUtils.clamp(prog, 0, 1);
   placeCamera(t); updateCursor(k);
   if (entered) setChapter(chapterAt(p));
@@ -779,7 +954,7 @@ function frame() {
   resize();
   frame(); pct.textContent = 'Ready';
   enterBtn.classList.add('on'); enterBtn.focus({ preventScroll: true });
-  enterBtn.addEventListener('click', () => { $('#intro').classList.add('gone'); document.body.classList.add('ready'); entered = true; progT = 0; setChapter(0); }, { once: true });
+  enterBtn.addEventListener('click', () => { $('#intro').classList.add('gone'); document.body.classList.add('ready'); entered = true; progT = 0; setChapter(0); if (location.hash === '#work') goWork(); }, { once: true });
 })().catch(err => { pct.textContent = 'Could not load the artwork. Please refresh.'; console.error(err); });
 }
 </script>
