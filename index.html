@@ -240,15 +240,15 @@ function layerMat(tex, o = {}) {
         p.x += sin(uTime * 0.9 + uv.y * 3.0) * uTail.w * gT * uSwayAmt + sin(uTime * 0.8 + 1.3 + uv.y * 3.0) * uTail2.w * gT2 * uSwayAmt;
         // head turn: the head narrows about its own centre, which reads as turning toward the viewer
         if (uTurn.w > 0.0) { vec2 dh = (uv - uTurn.xy) * vec2(uAspectL, 1.); float gH = exp(-dot(dh, dh) / (uTurn.z * uTurn.z));
-          p.x = mix(p.x, (uTurn.x - 0.5) + (p.x - (uTurn.x - 0.5)) * (1.0 - 0.4 * uTurn.w), gH); p.y += 0.012 * uTurn.w * gH; }
+          p.x = mix(p.x, (uTurn.x - 0.5) + (p.x - (uTurn.x - 0.5)) * (1.0 - 0.55 * uTurn.w), gH); p.y += 0.02 * uTurn.w * gH; p.x += 0.012 * uTurn.w * gH; }
         // partial feather fan: tail feathers rotate up about the hips, the outer ones further; legs and body stay put
         if (uFan.w > 0.0) { vec2 pv = uFan.xy - 0.5, dv = p.xy - pv; float dl = length(dv);
           float wF = smoothstep(0.06, uFan.z, dl) * (1.0 - smoothstep(-0.06, 0.04, dv.x));
           float spread = clamp((dv.y - dv.x) * 0.9, -0.6, 0.9);
-          float a = -uFan.w * wF * (0.16 + 0.22 * spread);
+          float a = -uFan.w * wF * (0.26 + 0.36 * spread);
           p.xy = pv + mat2(cos(a), sin(a), -sin(a), cos(a)) * dv; }
         // grounded weight shift: the body moves over planted feet
-        if (uShift.w != 0.0) p.x += uShift.w * 0.03 * smoothstep(uShift.x, uShift.x + 0.22, uv.y);
+        if (uShift.w != 0.0) { float bw = smoothstep(uShift.x, uShift.x + 0.22, uv.y); p.x += uShift.w * 0.055 * bw; p.y -= abs(uShift.w) * 0.008 * bw; }
         vec4 ep = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
         vec2 fv = texture2D(uFluid, ep.xy / ep.w * 0.5 + 0.5).xy;
         p.xy += clamp(fv * uPush, vec2(-0.12), vec2(0.12)) / vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * 3.0;
@@ -258,14 +258,19 @@ function layerMat(tex, o = {}) {
       // height of the painted surface: motif shapes from alpha, carved detail from brightness
       float hgt(vec2 uv){ vec4 t = texture2D(map, uv); return t.a * (0.55 + 0.45 * dot(t.rgb, vec3(0.299, 0.587, 0.114))); }
       void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.02 || uOpacity < 0.005) discard;
-        if (uRelief > 0.0) {   // petals and leaves near the cursor lift from the wall: soft highlight on the lit side, contact shadow beneath
+        if (uRelief > 0.0) {   // painted details near the cursor lift from the wall: a slight rise, soft highlight on the lit side, contact shadow behind
           float dm = length(gl_FragCoord.xy - uMouseS) / uReliefR;
-          float lift = uRelief * max(exp(-dm * dm * 1.6) * uReliefOn, uReliefStatic);
-          if (lift > 0.003) { vec2 tx = uTexel * 2.0;
-            vec3 n = normalize(vec3(hgt(vUv - vec2(tx.x, 0.)) - hgt(vUv + vec2(tx.x, 0.)), hgt(vUv - vec2(0., tx.y)) - hgt(vUv + vec2(0., tx.y)), 0.16));
+          float lift = uRelief * max(exp(-dm * dm * 1.4) * uReliefOn, uReliefStatic);
+          if (lift > 0.003) { vec2 tx = uTexel * 2.0, L2 = normalize(vec2(-0.55, 0.75));
+            float h0 = hgt(vUv);
+            float hm = 0.25 * (hgt(vUv + vec2(tx.x * 5., 0.)) + hgt(vUv - vec2(tx.x * 5., 0.)) + hgt(vUv + vec2(0., tx.y * 5.)) + hgt(vUv - vec2(0., tx.y * 5.)));
+            float det = clamp((h0 - hm) * 4.0, -1.0, 1.0);                                  // a petal or leaf standing above its surroundings
+            vec2 rise = L2 * tx * 3.0 * lift * max(det, 0.0);                                 // the raised detail shifts a touch toward the light
+            vec4 cl = texture2D(map, vUv - rise); if (cl.a > 0.02) c.rgb = cl.rgb;
+            vec3 n = normalize(vec3(hgt(vUv - vec2(tx.x, 0.)) - hgt(vUv + vec2(tx.x, 0.)), hgt(vUv - vec2(0., tx.y)) - hgt(vUv + vec2(0., tx.y)), 0.12));
             float sh = dot(n, normalize(vec3(-0.45, 0.6, 0.65)));
-            float cs = max(0.0, hgt(vUv + vec2(-tx.x, tx.y) * 2.5) - hgt(vUv));
-            c.rgb *= 1.0 + lift * ((sh - 0.62) * 1.1 - cs * 0.9); } }
+            float cs = smoothstep(0.0, 0.25, hgt(vUv + L2 * tx * 4.0) - h0);                // contact shadow cast by the detail beside it
+            c.rgb *= 1.0 + lift * ((sh - 0.6) * 1.9 + max(det, 0.0) * 0.22 - cs * 0.55); } }
         if (vWY < uCut) { c.rgb = mix(c.rgb, vec3(0.62, 0.8, 0.8), 0.5); c.a *= 0.4; }   // legs below the waterline look submerged
         float fade = smoothstep(uFadeR.x, uFadeR.y, uCamZ - uZ);
         if (uFeather > 0.0) { float e = min(min(vUv.x, 1. - vUv.x), 1. - vUv.y); fade *= smoothstep(0.0, uFeather, e); }   // soft sides and top; the base stays grounded on the floor
@@ -683,8 +688,8 @@ function frame() {
   { const pr = renderer.getPixelRatio(); shared.uMouseS.value.set((sm.x * 0.5 + 0.5) * W * pr, (sm.y * 0.5 + 0.5) * H * pr); shared.uReliefR.value = 170 * pr; }
   { const S = THREE.MathUtils.smoothstep, live = reduce ? 0 : 1;   // staggered peacock moments within the façade chapter
     const pm = meshes.perch, dm = meshes.drink;
-    if (pm) { pm.material.uniforms.uTurn.value.w = live * (S(p, 0.03, 0.08) - S(p, 0.13, 0.18)); pm.material.uniforms.uFan.value.w = live * (S(p, 0.06, 0.12) - S(p, 0.15, 0.21) * 0.85); }
-    if (dm) dm.material.uniforms.uShift.value.w = live * (S(p, 0.10, 0.15) - S(p, 0.18, 0.23)); }
+    if (pm) { pm.material.uniforms.uTurn.value.w = live * (S(p, 0.02, 0.07) - S(p, 0.12, 0.17)); pm.material.uniforms.uFan.value.w = live * (S(p, 0.04, 0.11) - S(p, 0.15, 0.22)); }
+    if (dm) dm.material.uniforms.uShift.value.w = live * (S(p, 0.08, 0.13) - S(p, 0.17, 0.22)); }
 
   // petals spawn where the cursor meets a plane just in front of the façade
   ray.setFromCamera(mouse, camera); lampPlane.constant = -Math.min(1.6, camera.position.z - (p > 0.75 ? 6.5 : 1.5));
