@@ -90,6 +90,24 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
 .lil-gui.root{position:fixed;bottom:84px;right:max(2.4vw,16px);z-index:6;--width:260px;--font-family:"Inter Tight",system-ui,sans-serif;--font-size:12px;--input-font-size:12px}
 .wk{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
 .wk-grid{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:4;overflow:hidden;visibility:hidden;will-change:transform;background:#123a33}
+.foot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 70%;transform-origin:50% 0;will-change:transform}
+.foot::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse 60% 42% at 50% 24%,rgba(10,40,35,.42),transparent 70%);pointer-events:none}
+.foot-card{position:absolute;left:50%;top:clamp(72px,9vh,104px);transform:translateX(-50%);z-index:1;width:min(1000px,calc(100vw - 32px));padding:clamp(20px,3vh,34px) clamp(20px,4vw,56px) clamp(22px,3.2vh,36px);border-radius:clamp(22px,2.4vw,34px);text-align:center;color:var(--ivory);
+  background:linear-gradient(160deg,rgba(18,64,54,.62),rgba(10,44,40,.72));border:1px solid rgba(251,243,226,.16);backdrop-filter:blur(18px) saturate(1.1);-webkit-backdrop-filter:blur(18px) saturate(1.1);box-shadow:0 30px 80px rgba(6,24,20,.35)}
+.foot-avail{display:inline-flex;align-items:center;gap:10px;height:34px;padding:0 16px;border-radius:99px;border:1px solid rgba(251,243,226,.18);background:rgba(251,243,226,.06);font-size:clamp(13px,1vw,15px)}
+.foot-avail i{width:10px;height:10px;border-radius:50%;background:#4fc26b;box-shadow:0 0 0 4px rgba(79,194,107,.18);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(79,194,107,.05)}}
+.foot-card h2{margin:clamp(12px,2vh,22px) 0 0;font-family:"Instrument Serif",serif;font-weight:400;font-size:clamp(38px,4.3vw,66px);line-height:1;letter-spacing:-.01em;text-wrap:balance}
+.foot-card p{margin:clamp(10px,1.6vh,18px) auto 0;max-width:720px;font-size:clamp(14px,1.1vw,17px);line-height:1.5;opacity:.85;text-wrap:balance}
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:clamp(14px,2.4vh,26px)}
+.foot-links a{display:inline-flex;align-items:center;gap:10px;height:clamp(42px,5vh,48px);padding:0 20px;border-radius:99px;border:1px solid rgba(251,243,226,.22);background:rgba(8,30,26,.25);color:var(--ivory);font-size:clamp(15px,1.15vw,18px);transition:background .4s var(--ease),color .4s var(--ease),border-color .4s var(--ease)}
+.foot-links a:hover{background:var(--ivory);color:var(--ink);border-color:var(--ivory)}
+.foot-links a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.foot-links a[hidden]{display:none}
+.foot-links svg{flex:none}
+.foot-base{position:absolute;left:max(2.4vw,16px);right:max(2.4vw,16px);bottom:20px;z-index:1;display:flex;justify-content:space-between;gap:12px;color:var(--ivory);font-size:14px;text-shadow:0 1px 12px rgba(8,30,26,.8)}
+@media (max-width:700px){.foot img{object-position:50% 78%}.foot-base{font-size:12px}.foot-base span+span{display:none}.foot-links a{padding:0 16px}}
 .wk-in{position:absolute;left:0;right:0;top:0;padding:120px max(2.4vw,16px) 120px;will-change:transform}
 .wk h2{margin:0;text-align:center;font-weight:600;font-size:clamp(40px,6vw,84px);line-height:1.02;letter-spacing:-.045em;color:var(--ivory);text-shadow:0 2px 28px rgba(10,40,35,.55),0 1px 3px rgba(10,40,35,.35)}
 .wk h2 i{font-family:"Instrument Serif",serif;font-weight:400;letter-spacing:-.01em}
@@ -148,6 +166,21 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
     <div class="wk-grid" id="wkGrid"></div>
   </div>
 </section>
+<footer class="foot" id="foot" aria-hidden="true">
+  <img src="assets/footer-forest.webp" alt="" decoding="async" loading="lazy">
+  <div class="foot-card">
+    <span class="foot-avail"><i aria-hidden="true"></i>Available for full-time roles</span>
+    <h2>Let's build something that matters.</h2>
+    <p>If you've made it this far you either need great design thinking, or you're very thorough. Either way, let's talk.</p>
+    <div class="foot-links" id="footLinks">
+      <a data-k="linkedin" target="_blank" rel="noopener" data-hot hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.1c0-1.22-.02-2.79-1.7-2.79-1.7 0-1.96 1.33-1.96 2.7V21h-4z"/></svg>LinkedIn</a>
+      <a data-k="medium" target="_blank" rel="noopener" data-hot hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="7" cy="12" rx="6" ry="6.2"/><ellipse cx="16.6" cy="12" rx="3" ry="5.8"/><ellipse cx="21.6" cy="12" rx="1.1" ry="5.2"/></svg>Medium</a>
+      <a data-k="email" data-hot hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg>Email</a>
+      <a data-k="mobile" data-hot hidden><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6.6 3.5h2.6l1.4 4.1-2 1.4a12 12 0 0 0 6.4 6.4l1.4-2 4.1 1.4v2.6a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg>Mobile</a>
+    </div>
+  </div>
+  <div class="foot-base"><span>©2026 lens/grid studio</span><span>Covers and project names are generated samples</span></div>
+</footer>
 <div id="toast" role="status"></div>
 
 <div id="intro">
@@ -728,6 +761,12 @@ const DRAW = {
 };
 const CATS = [['all', 'All'], ['branding', 'Branding'], ['digital', 'Digital'], ['motion', 'Motion'], ['experiment', 'Experiment']];
 const wk = $('#works'), wkIn = $('#worksIn'), wkGrid = $('#wkGrid'), wkPills = $('#wkPills');
+const foot = $('#foot'), footImg = foot.querySelector('img'), bar = $('.bar');
+// contact links for the footer: each button shows only once its value is filled in
+const CONTACT = { linkedin: '', medium: '', email: '', mobile: '' };
+foot.querySelectorAll('#footLinks a').forEach(a => { const v = CONTACT[a.dataset.k]; if (!v) return; a.hidden = false;
+  a.href = a.dataset.k === 'email' ? `mailto:${v}` : a.dataset.k === 'mobile' ? `tel:${v.replace(/[^+\d]/g, '')}` : v; });
+foot.querySelectorAll('a').forEach(a => a.tabIndex = -1);
 const toastEl = $('#toast'); let toastT;
 function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1800); }
 // keyboard / screen-reader twins of the drawn cards
@@ -862,7 +901,7 @@ function updateGrid(dt, t, k) {
   gCam.quaternion.setFromEuler(gEuler); gCam.position.set(0, 0, 0); gCam.translateZ(gCamZ);
   // hover, only once the grid has risen
   let hov = null;
-  if (on && gy > H * 0.5 && fine) { gRay.setFromCamera(mouse, gCam); const hit = gRay.intersectObjects(gCards.filter(c => c.show && c.op > 0.5).map(c => c.img))[0]; hov = hit ? gCards.find(c => c.img === hit.object) : null; }
+  if (on && gy > H * 0.5 && gy < footStart() + H * 0.4 && fine) { gRay.setFromCamera(mouse, gCam); const hit = gRay.intersectObjects(gCards.filter(c => c.show && c.op > 0.5).map(c => c.img))[0]; hov = hit ? gCards.find(c => c.img === hit.object) : null; }
   if (hov !== gHovered) { gHovered = hov; if (!hot) cur.classList.toggle('hot', !!hov); }
   const off = gy - H;   // the cards ride up with the heading, then scroll on under the pinned filters
   gCards.forEach(c => {
@@ -896,7 +935,8 @@ addEventListener('pointerup', e => { const moved = gDown ? Math.hypot(e.clientX 
   if (gHovered && moved < 6 && !e.target.closest('button,a,.lil-gui')) toast(`${gHovered.name}: a case study would open here`); });
 // grid scroll: once the journey reaches the reflecting pool, the same scroll lifts the grid up from the bottom
 let gy = 0, gyT = 0, seek = false;   // seek: a Work link is flying the camera to the pool
-const gyMax = () => H + gMaxScroll;
+const gyMax = () => H + gMaxScroll + H;   // the grid, then one screen for the footer
+const footStart = () => H + gMaxScroll;
 function scrollJourney(dp, dpx) {
   if (gyT > 0 || (progT >= 1 && dpx > 0)) { gyT = THREE.MathUtils.clamp(gyT + dpx, 0, gyMax()); return; }
   progT = THREE.MathUtils.clamp(progT + dp, 0, 1);
@@ -1030,7 +1070,13 @@ function frame() {
   { const gv = gy > 0.5; wkIn.style.transform = `translate3d(0,${Math.max(0, H - gy).toFixed(1)}px,0)`; wk.style.visibility = gv ? 'visible' : 'hidden';
     if (gv !== wk._on) { wk._on = gv; wk.setAttribute('aria-hidden', !gv); wk.querySelectorAll('button').forEach(b => b.tabIndex = gv ? 0 : -1); }
     const f = THREE.MathUtils.clamp(gy / (H * 0.3), 0, 1), o = f > 0 ? String(1 - f) : '';
-    for (const el of [$('#chap'), $('#rail')]) { el.style.opacity = o; el.style.pointerEvents = f > 0.6 ? 'none' : ''; } }
+    for (const el of [$('#chap'), $('#rail')]) { el.style.opacity = o; el.style.pointerEvents = f > 0.6 ? 'none' : ''; }
+    // footer: the forest desk rises after the last row of work, settling as it arrives
+    const fy = Math.max(0, gy - footStart()), fv = fy > 0.5, fr = Math.min(fy / H, 1);
+    foot.style.visibility = fv ? 'visible' : 'hidden'; foot.style.transform = `translate3d(0,${(H - fy).toFixed(1)}px,0)`;
+    footImg.style.transform = `translate3d(0,${((1 - fr) * -H * 0.18).toFixed(1)}px,0) scale(${(1.2 - 0.06 * fr).toFixed(4)})`;   // scaled from the top so the desk sits lower, below the card
+    if (fv !== foot._on) { foot._on = fv; foot.setAttribute('aria-hidden', !fv); foot.querySelectorAll('a').forEach(a => a.tabIndex = fv ? 0 : -1); }
+    const bo = fr > 0 ? String(Math.max(0, 1 - fr * 2.5)) : ''; bar.style.opacity = bo; bar.style.pointerEvents = fr > 0.3 ? 'none' : ''; }
   const p = THREE.MathUtils.clamp(prog, 0, 1);
   placeCamera(t); updateCursor(k);
   if (entered) setChapter(chapterAt(p));
