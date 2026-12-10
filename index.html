@@ -88,7 +88,8 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
 @media (hover:none),(pointer:coarse){#cur,#dot{display:none}}
 
 .lil-gui.root{position:fixed;bottom:84px;right:max(2.4vw,16px);z-index:6;--width:260px;--font-family:"Inter Tight",system-ui,sans-serif;--font-size:12px;--input-font-size:12px}
-.wk{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden;-webkit-mask-image:linear-gradient(transparent 0,#000 104px);mask-image:linear-gradient(transparent 0,#000 104px)}
+.wk{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+.wk-grid{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .wk-in{position:absolute;left:0;right:0;top:0;padding:120px max(2.4vw,16px) 120px;will-change:transform}
 .wk h2{margin:0;text-align:center;font-weight:600;font-size:clamp(40px,6vw,84px);line-height:1.02;letter-spacing:-.045em;color:var(--ivory);text-shadow:0 2px 28px rgba(10,40,35,.55),0 1px 3px rgba(10,40,35,.35)}
 .wk h2 i{font-family:"Instrument Serif",serif;font-weight:400;letter-spacing:-.01em}
@@ -96,19 +97,11 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
 .wk-pills button{font:inherit;font-size:14px;color:var(--ink);background:var(--ivory);border:1px solid rgba(18,48,43,.14);border-radius:99px;padding:8px 14px;min-height:36px;transition:background .4s var(--ease),color .4s var(--ease)}
 .wk-pills button sup{font-size:10px;margin-left:2px}
 .wk-pills button[aria-pressed=true]{background:var(--ink);color:var(--ivory);border-color:var(--ink)}
-.wk-pills button:focus-visible,.wk-card:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-.wk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:max(24px,2.5vw);width:min(78vw,1500px);margin:44px auto 0}
-.wk-card{all:unset;display:block;pointer-events:auto;padding:10px 10px 14px;border-radius:16px;background:rgba(251,243,226,.9);box-shadow:0 18px 50px rgba(10,40,35,.28);transition:transform .6s var(--ease),box-shadow .6s var(--ease),opacity .5s var(--ease)}
-.wk-card:hover{transform:translateY(-4px);box-shadow:0 26px 60px rgba(10,40,35,.34)}
-.wk-card canvas{display:block;width:100%;height:auto;aspect-ratio:1024/538;border-radius:9px}
-.wk-card .lab{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:12px 6px 0;color:var(--ink);line-height:1.25}
-.wk-card .lab b{display:block;font-weight:600;font-size:clamp(16px,1.25vw,20px)}
-.wk-card .lab span{display:block;font-size:clamp(14px,1.05vw,17px);opacity:.75}
-.wk-card[hidden]{display:none}
+.wk-pills button:focus-visible,.wk-grid button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .wk-note{margin:40px auto 0;text-align:center;font-size:13px;color:var(--ivory);text-shadow:0 1px 12px rgba(10,40,35,.7)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;z-index:8;background:var(--ink);color:var(--ivory);border-radius:99px;padding:10px 18px;font-size:14px;pointer-events:none;transition:opacity .5s var(--ease),transform .5s var(--ease)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
-@media (max-width:700px){.wk-grid{grid-template-columns:1fr;width:min(100%,620px)}.wk-in{padding-top:100px}}
+@media (max-width:700px){.wk-in{padding-top:100px}}
 @media (max-width:700px){nav a{display:none}.bar{grid-template-columns:auto 1fr auto}.pill{height:44px;padding:0 18px}#rail{display:none}#chap{bottom:84px}#chap span{display:none}.lil-gui.root{left:16px;right:16px;--width:auto;max-height:45vh;overflow:auto}}
 @media (prefers-reduced-motion:reduce){.bars i{animation:none;height:6px}}
 </style>
@@ -153,7 +146,6 @@ nav a[aria-current]{font-family:"Instrument Serif",serif;font-style:italic;font-
     <h2>Selected <i>work</i></h2>
     <div class="wk-pills" id="wkPills" role="group" aria-label="Filter projects"></div>
     <div class="wk-grid" id="wkGrid"></div>
-    <p class="wk-note">Covers and project names are generated samples</p>
   </div>
 </section>
 <div id="toast" role="status"></div>
@@ -186,7 +178,10 @@ const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const P = {
   lens: true, bendAmount: -0.1, maxDistort: 0.28, vignette: 0.05, grain: 0.04, paper: 1, pastel: 1,
   lamp: 1, petals: 1, sway: reduce ? 0.3 : 1, reflect: 0.62, ripple: 1, fluidRipple: 1,
-  parallax: 1, drift: reduce ? 0 : 1, stretch: true
+  parallax: 1, drift: reduce ? 0 : 1, stretch: true,
+  // work cards (same defaults as the old work grid)
+  cRipple: reduce ? 3 : 12, fold: 1200, foldStart: 100, foldEnd: 700, ease: 0.08, cDrift: reduce ? 0 : 1, tilt: 1, cPush: 14, cGlow: 0.08,
+  focus: true, focusClean: 1, focusGrain: 0.8, dim: 0.35, calm: true, zoom: 1.1
 };
 
 /* ---------- renderer (colours pass straight through, as painted) ---------- */
@@ -564,35 +559,40 @@ function drawText() {
 /* ---------- final pass: lamplight, paper, lens ---------- */
 const post = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
   uniforms: { tDiffuse: { value: rt.texture }, u_time: { value: 0 }, u_maxDistort: { value: 0.28 }, u_bendAmount: { value: -0.1 }, u_vignette: { value: 0.07 }, u_grain: { value: 0.045 },
-    u_pastel: { value: 1 }, u_paper: { value: 1 }, u_lamp: { value: 0 }, u_lampUV: { value: new THREE.Vector2(0.5, 0.5) }, u_aspect: { value: 1 }, u_fluid: shared.uFluid, u_fade: { value: 0 }, u_fadeColor: { value: new THREE.Color('#0f2f2a') } },
+    u_pastel: { value: 1 }, u_paper: { value: 1 }, u_lamp: { value: 0 }, u_lampUV: { value: new THREE.Vector2(0.5, 0.5) }, u_aspect: { value: 1 }, u_fluid: shared.uFluid, u_fade: { value: 0 }, u_fadeColor: { value: new THREE.Color('#0f2f2a') },
+    u_focusRect: { value: new THREE.Vector4() }, u_focus: { value: 0 }, u_focusClean: { value: 1 }, u_focusGrain: { value: 0.8 } },
   vertexShader: fsVert,
   fragmentShader: `precision highp float;
     uniform sampler2D tDiffuse; uniform float u_time; uniform float u_maxDistort; uniform float u_bendAmount; uniform float u_vignette; uniform float u_grain;
     uniform float u_pastel; uniform float u_paper; uniform float u_lamp; uniform vec2 u_lampUV; uniform float u_aspect; uniform sampler2D u_fluid; uniform float u_fade; uniform vec3 u_fadeColor; varying vec2 vUv;
+    uniform vec4 u_focusRect; uniform float u_focus; uniform float u_focusClean; uniform float u_focusGrain;
+    float inRect(vec2 p, vec4 r, float s){ vec2 a = smoothstep(r.xy - s, r.xy + s, p); vec2 b = 1. - smoothstep(r.zw - s, r.zw + s, p); return a.x * a.y * b.x * b.y; }
     vec2 barrel(vec2 c, float a){ vec2 cc = c - 0.5; return c + cc * dot(cc, cc) * a; }
     float sat(float t){ return clamp(t, 0., 1.); }
     vec4 spectrum(float t){ float lo = step(t, .5), hi = 1. - lo, w = sat(1. - abs(2. * sat((t - 1./6.) / (4./6.)) - 1.)); return pow(vec4(lo, 1., hi, 1.) * vec4(1. - w, w, 1. - w, 1.), vec4(1. / 2.2)); }
     float hash12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
     float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hash12(i), hash12(i + vec2(1, 0)), f.x), mix(hash12(i + vec2(0, 1)), hash12(i + vec2(1, 1)), f.x), f.y); }
     void main(){
-      vec2 fv = texture2D(u_fluid, vUv).xy; vec2 base = vUv - fv * 0.002;
+      float fm = inRect(vUv, u_focusRect, 0.012) * u_focus, clean = 1. - fm * u_focusClean;   // hovered work card: lens lifted
+      float card = 1. - texture2D(tDiffuse, vUv).a;                                                 // work cards clear the alpha they cover
+      vec2 fv = texture2D(u_fluid, vUv).xy; vec2 base = vUv - fv * 0.002 * clean;
       vec4 sum = vec4(0.), sw = vec4(0.);
-      for (int i = 0; i < 5; i++){ float t = float(i) / 5.; vec4 w = spectrum(t); sw += w; sum += w * texture2D(tDiffuse, barrel(base, u_bendAmount * u_maxDistort * t)); }
+      for (int i = 0; i < 5; i++){ float t = float(i) / 5.; vec4 w = spectrum(t); sw += w; sum += w * texture2D(tDiffuse, barrel(base, u_bendAmount * u_maxDistort * t * clean)); }
       vec3 col = (sum / sw).rgb;
       // pastel grade: soften saturation, lift toward light, cool the shadows toward blue-green
       float lum = dot(col, vec3(0.299, 0.587, 0.114));
       vec3 pas = mix(vec3(lum), col, 0.6);
       pas = mix(pas, vec3(0.97, 0.98, 0.97), 0.2);
       pas *= mix(vec3(0.86, 0.97, 1.06), vec3(1.0, 0.99, 0.97), smoothstep(0.25, 0.85, lum));
-      col = mix(col, pas, u_pastel);
+      col = mix(col, pas, u_pastel * (1. - card * 0.85));
       // lamplight carried by the cursor: warm pool of light, slightly dimmer elsewhere
       vec2 dl = (vUv - u_lampUV) * vec2(u_aspect, 1.); float glow = exp(-dot(dl, dl) / 0.05);
       col *= mix(1.0, 0.9 + 0.22 * glow, u_lamp); col += vec3(1., .72, .38) * glow * 0.07 * u_lamp;
       // handmade paper: fibres + mottling
       float fib = vnoise(vUv * vec2(900., 260.)) * 0.5 + vnoise(vUv * vec2(260., 900.)) * 0.5, mott = vnoise(vUv * 6.) * 0.6 + vnoise(vUv * 18.) * 0.4;
-      col *= 1.0 - u_paper * (0.035 * (fib - 0.5) + 0.04 * (mott - 0.5));
+      col *= 1.0 - u_paper * (1. - card * 0.7) * (0.035 * (fib - 0.5) + 0.04 * (mott - 0.5));
       vec2 uv2 = vUv * (1. - vUv.yx); col *= pow(uv2.x * uv2.y * 20., u_vignette);
-      col += (hash12(gl_FragCoord.xy + u_time * 61.) - 0.5) * u_grain;
+      col += (hash12(gl_FragCoord.xy + u_time * 61.) - 0.5) * u_grain * (1. - fm * u_focusGrain);
       col = mix(col, u_fadeColor, u_fade);
       gl_FragColor = vec4(col, 1.);
     }`
@@ -714,20 +714,175 @@ const DRAW = {
 };
 const CATS = [['all', 'All'], ['branding', 'Branding'], ['digital', 'Digital'], ['motion', 'Motion'], ['experiment', 'Experiment']];
 const wk = $('#works'), wkIn = $('#worksIn'), wkGrid = $('#wkGrid'), wkPills = $('#wkPills');
-wkGrid.innerHTML = DATA.map(([n, k, c]) => `<button type="button" class="wk-card" data-cat="${c}" data-hot tabindex="-1"><canvas width="${CW}" height="${CH}" aria-hidden="true"></canvas><span class="lab"><span><b>${n}</b><span>${k}</span></span><svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 2l8 8M10 3.5V10H3.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>`).join('');
-const wkCards = [...wkGrid.children];
-const drawCovers = () => wkCards.forEach((el, i) => { const x = el.querySelector('canvas').getContext('2d'); x.save(); DRAW[DATA[i][0]](x); x.restore(); });
-drawCovers(); document.fonts && document.fonts.ready.then(drawCovers);   // the festival cover uses the display font
+const toastEl = $('#toast'); let toastT;
+function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1800); }
+// keyboard / screen-reader twins of the drawn cards
+wkGrid.innerHTML = DATA.map(([n, k]) => `<button type="button" tabindex="-1">${n}, ${k}</button>`).join('');
+wkGrid.addEventListener('click', e => { const b = e.target.closest('button'); if (b) toast(`${b.textContent.split(',')[0]}: a case study would open here`); });
+
+/* the cards themselves: drawn by the same renderer as the palace, in front of the pool, with the work grid's
+   card shaders — a constant diagonal ripple, a fold back into the distance near the top, the cursor's fluid
+   pushing them, and focus on hover (zoom, still, others dimmed, lens and grain lifted off the tile) */
+const gScene = new THREE.Scene(), gCamZ = 1000, gCam = new THREE.PerspectiveCamera(45, 1, 10, 5000);
+const gShared = { u_time: { value: 0 }, u_ripple: { value: 12 }, u_fold: { value: 1200 }, u_bendPoint: { value: new THREE.Vector2() },
+  fogColor: { value: new THREE.Color('#d3dccb') }, fogNear: { value: 1100 }, fogFar: { value: 2400 }, u_fluidTex: shared.uFluid, u_fluidPush: { value: 14 }, u_fluidGlow: { value: 0.08 } };
+const cardVert = `
+uniform float u_time; uniform float u_ripple; uniform float u_fold; uniform vec2 u_bendPoint;
+uniform sampler2D u_fluidTex; uniform float u_fluidPush; uniform float u_calm;
+varying vec2 vUv; varying float zPos; varying float vFluid;
+void main(){
+  vUv = uv;
+  vec3 wp = (modelMatrix * vec4(position, 1.0)).xyz;
+  float noise = sin((wp.x - wp.y * 0.1) * 0.03 - u_time * 1.1 + cos(wp.z * 0.04) * 10.) * 50.;
+  vec3 p = position;
+  float ripple = sin((wp.x - wp.y) * 0.02 - u_time * 2.) * u_ripple * (1. - u_calm);
+  p.z += ripple;
+  float f = smoothstep(u_bendPoint.x, u_bendPoint.y, wp.y);
+  p.z -= (u_fold * f + noise * f) / max(length(modelMatrix[2].xyz), 1e-3);
+  zPos = ripple;
+  vec4 ep = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vec2 fv = texture2D(u_fluidTex, ep.xy / ep.w * 0.5 + 0.5).xy;
+  vec2 off = fv * u_fluidPush * (1. - u_calm); float ol = length(off); if (ol > 36.) off *= 36. / ol;
+  p.xy += off / vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+  vFluid = length(fv);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+const cardFrag = `
+uniform sampler2D uTexture; uniform vec2 u_imageSize; uniform vec2 u_meshSize;
+uniform float u_innerScale; uniform float u_opacity; uniform float u_isLabel;
+uniform vec3 fogColor; uniform float fogNear; uniform float fogFar; uniform float u_fluidGlow; uniform float u_dim;
+varying vec2 vUv; varying float zPos; varying float vFluid;
+vec2 coverUv(vec2 s, vec2 i, vec2 uv){
+  float sr = s.x / s.y, ir = i.x / i.y;
+  vec2 n = sr < ir ? vec2(i.x * (s.y / i.y), s.y) : vec2(s.x, i.y * (s.x / i.x));
+  vec2 o = (sr < ir ? vec2((n.x - s.x) / 2.0, 0.0) : vec2(0.0, (n.y - s.y) / 2.0)) / n;
+  return uv * s / n + o;
+}
+void main(){
+  vec2 uv = vUv;
+  if (u_isLabel < 0.5) { uv = coverUv(u_meshSize, u_imageSize, vUv); uv = (uv - 0.5) / u_innerScale + 0.5; }
+  vec4 c = texture2D(uTexture, uv);
+  if (u_isLabel < 0.5) c.rgb += smoothstep(0., 10., zPos * 0.3) * 0.3;
+  if (u_isLabel < 0.5) c.rgb += min(vFluid * u_fluidGlow, 0.3);
+  float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+  c.rgb = mix(c.rgb, mix(vec3(l), fogColor, 0.55), u_dim);
+  float depth = gl_FragCoord.z / gl_FragCoord.w;
+  c.a *= smoothstep(2300., 1600., depth);
+  c.rgb = mix(c.rgb, fogColor, smoothstep(fogNear, fogFar, depth));
+  c.a *= u_opacity;
+  gl_FragColor = c;
+}`;
+const gGeo = new THREE.PlaneGeometry(1, 1, 16, 16);
+const gAniso = renderer.capabilities.getMaxAnisotropy();
+const gTex = c => { const t = new THREE.CanvasTexture(c); t.anisotropy = gAniso; return t; };
+// cards also clear the frame's alpha where they sit, so the final pass can keep its pastel grade and paper off the covers
+const gMat = extra => Object.assign(new THREE.ShaderMaterial({ vertexShader: cardVert, fragmentShader: cardFrag, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+  uniforms: { ...gShared, uTexture: { value: null }, u_imageSize: { value: new THREE.Vector2(CW, CH) }, u_meshSize: { value: new THREE.Vector2(1, 1) }, u_innerScale: { value: 1 }, u_opacity: { value: 0 }, u_isLabel: { value: 0 }, u_dim: { value: 0 }, u_calm: { value: 0 }, ...extra } }),
+  { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+const panelCv = document.createElement('canvas'), panelTex = gTex(panelCv);
+const gCards = DATA.map(([name, desc, cat], i) => {
+  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH; DRAW[name](cv.getContext('2d'));
+  const lc = document.createElement('canvas'); lc.width = 1640; lc.height = 170;
+  const group = new THREE.Group();
+  const panel = new THREE.Mesh(gGeo, gMat({ u_isLabel: { value: 1 } })); panel.material.uniforms.uTexture.value = panelTex;
+  const img = new THREE.Mesh(gGeo, gMat({})); img.material.uniforms.uTexture.value = gTex(cv);
+  const lab = new THREE.Mesh(gGeo, gMat({ u_isLabel: { value: 1 } })); lab.material.uniforms.uTexture.value = gTex(lc);
+  panel.renderOrder = i * 3; img.renderOrder = i * 3 + 1; lab.renderOrder = i * 3 + 2;
+  for (const m of [panel, img, lab]) m.frustumCulled = false;
+  group.add(panel, img, lab); gScene.add(group);
+  return { name, desc, cat, group, panel, img, lab, lc, cv, x: 0, y: 0, tx: 0, ty: 0, op: 0, show: true, scale: 1, dim: 0, calm: 0 };
+});
+let gBigLabels = false;   // one column on phones: larger caption text
+function drawLabel(c) {
+  const x = c.lc.getContext('2d'), fs = gBigLabels ? 70 : 46; x.clearRect(0, 0, 1640, 170);
+  x.fillStyle = '#12302b'; x.textBaseline = 'top';
+  x.font = `600 ${fs}px "Inter Tight", sans-serif`; x.fillText(c.name, 0, gBigLabels ? 2 : 14);
+  x.globalAlpha = 0.75; x.font = `400 ${fs}px "Inter Tight", sans-serif`; x.fillText(c.desc, 0, gBigLabels ? 86 : 74);
+  x.globalAlpha = 1; x.font = `400 ${fs + 4}px "Inter Tight", sans-serif`; x.textAlign = 'right'; x.fillText('↘', 1636, gBigLabels ? 82 : 70); x.textAlign = 'left';
+  c.lab.material.uniforms.uTexture.value.needsUpdate = true;
+}
+const redrawCards = () => gCards.forEach(c => { DRAW[c.name](c.cv.getContext('2d')); c.img.material.uniforms.uTexture.value.needsUpdate = true; drawLabel(c); });
+redrawCards(); document.fonts && document.fonts.ready.then(() => { redrawCards(); layoutGrid(false); });   // the festival cover and labels use the display font
 wkPills.innerHTML = CATS.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === 'all'}" data-hot tabindex="-1">${l}<sup>${k === 'all' ? DATA.length : DATA.filter(d => d[2] === k).length}</sup></button>`).join('');
 wkPills.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
   wkPills.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
-  wkCards.forEach(c => { c.hidden = !(b.dataset.k === 'all' || c.dataset.cat === b.dataset.k); }); gyT = Math.min(gyT, gyMax()); });
-const toastEl = $('#toast'); let toastT;
-function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('on'), 1800); }
-wkGrid.addEventListener('click', e => { const c = e.target.closest('.wk-card'); if (c) toast(`${c.querySelector('b').textContent}: a case study would open here`); });
+  gFilter = b.dataset.k; layoutGrid(false); gyT = Math.min(gyT, gyMax()); });
+let gFilter = 'all', gMaxScroll = 0, gDims = { cw: 1, ih: 1, lh: 1, pad: 10 };
+function layoutGrid(snap) {
+  const cols = W < 720 ? 1 : 2;
+  const gridW = cols === 1 ? Math.min(W - 32, 620) : Math.min(W * 0.78, 1500);
+  const gap = cols === 1 ? 28 : Math.max(24, W * 0.025);
+  const cw = (gridW - gap * (cols - 1)) / cols, ih = cw * CH / CW, lh = cw * 170 / 1640, pad = Math.max(8, cw * 0.012);
+  if ((cols === 1) !== gBigLabels) { gBigLabels = cols === 1; gCards.forEach(drawLabel); }
+  const rowH = ih + 10 + lh + pad * 2 + (cols === 1 ? 28 : 40);
+  const top = wkPills.offsetTop + wkPills.offsetHeight + 44, startY = H / 2 - top;   // where the pinned filters end
+  const vis = gCards.filter(c => gFilter === 'all' || c.cat === gFilter);
+  vis.forEach((c, i) => { const col = i % cols, row = Math.floor(i / cols); c.tx = -gridW / 2 + cw / 2 + col * (cw + gap); c.ty = startY - row * rowH - pad - ih / 2; });
+  gCards.forEach(c => { c.show = vis.includes(c); if (!c.show) c.ty = c.y - 120; if (snap) { c.x = c.tx; c.y = c.ty; } });
+  gDims = { cw, ih, lh, pad };
+  gMaxScroll = Math.max(0, Math.ceil(vis.length / cols) * rowH - (H - top) + 80);
+  // ivory backing panel with rounded corners, drawn at the card's exact proportions so the corners stay round
+  const pw = cw + pad * 2, ph = ih + 10 + lh + pad * 2 + 6, sc = 1024 / pw;
+  panelCv.width = 1024; panelCv.height = Math.round(ph * sc); const x = panelCv.getContext('2d');
+  x.clearRect(0, 0, panelCv.width, panelCv.height); x.fillStyle = 'rgba(251,243,226,0.93)'; x.beginPath(); x.roundRect(0, 0, panelCv.width, panelCv.height, 16 * sc); x.fill();
+  panelTex.needsUpdate = true;
+}
+function resizeGrid() {
+  gCam.aspect = W / H; gCam.fov = 2 * Math.atan(H / 2 / gCamZ) * 180 / Math.PI; gCam.updateProjectionMatrix();   // 1 unit = 1 CSS pixel on the card plane
+  layoutGrid(true);
+}
+const gRay = new THREE.Raycaster(), gEuler = new THREE.Euler(), gSm = new THREE.Vector2(), gSm2 = new THREE.Vector2(), gTmp = new THREE.Vector3();
+const focusRect = new THREE.Vector4(), focusTarget = new THREE.Vector4(); let gHovered = null, focusAmt = 0, gDown = null;
+function updateGrid(dt, t, k) {
+  const on = gy > 1;
+  gScene.visible = on;
+  gShared.u_time.value = t; gShared.u_ripple.value = P.cRipple; gShared.u_fold.value = P.fold;
+  gShared.u_bendPoint.value.set(P.foldStart * H / 1100, P.foldEnd * H / 1100);
+  gShared.u_fluidPush.value = P.cPush; gShared.u_fluidGlow.value = P.cGlow;
+  // handheld drift + mouse tilt, orbiting a point on the card plane (as on the work grid)
+  gSm.lerp(mouse, k(0.06)); gSm2.lerp(mouse, k(0.02));
+  const d = P.cDrift * 0.0132;
+  gEuler.set(d * (Math.sin(t * 1.0) * 0.6 + Math.sin(t * 0.35 + 1.3) * 0.4) + gSm.y * 0.035 * P.tilt,
+    d * (Math.sin(t * 0.65 + 2.1) * 0.6 + Math.sin(t * 0.24) * 0.4) - gSm.x * 0.05 * P.tilt,
+    d * 0.5 * Math.sin(t * 0.42) - 0.05 * (gSm.x - gSm2.x) * P.tilt);
+  gCam.quaternion.setFromEuler(gEuler); gCam.position.set(0, 0, 0); gCam.translateZ(gCamZ);
+  // hover, only once the grid has risen
+  let hov = null;
+  if (on && gy > H * 0.5 && fine) { gRay.setFromCamera(mouse, gCam); const hit = gRay.intersectObjects(gCards.filter(c => c.show && c.op > 0.5).map(c => c.img))[0]; hov = hit ? gCards.find(c => c.img === hit.object) : null; }
+  if (hov !== gHovered) { gHovered = hov; if (!hot) cur.classList.toggle('hot', !!hov); }
+  const off = gy - H;   // the cards ride up with the heading, then scroll on under the pinned filters
+  gCards.forEach(c => {
+    c.x += (c.tx - c.x) * k(0.08); c.y += (c.ty - c.y) * k(0.08);
+    c.op += ((c.show && on ? 1 : 0) - c.op) * k(0.1);
+    c.scale += ((c === gHovered ? P.zoom : 1) - c.scale) * k(0.15);
+    c.dim += ((P.focus && gHovered && c !== gHovered ? P.dim : 0) - c.dim) * k(0.1);
+    c.calm += ((P.focus && P.calm && c === gHovered ? 1 : 0) - c.calm) * k(0.1);
+    c.group.visible = c.op > 0.01;
+    c.group.position.set(c.x, c.y + off, 0);
+    const { cw, ih, lh, pad } = gDims;
+    c.img.scale.set(cw, ih, 1);
+    c.lab.scale.set(cw, lh, 1); c.lab.position.y = -ih / 2 - 10 - lh / 2;
+    c.panel.scale.set(cw + pad * 2, ih + 10 + lh + pad * 2 + 6, 1); c.panel.position.y = (pad - (10 + lh + pad + 6)) / 2;
+    for (const m of [c.panel, c.img, c.lab]) { const u = m.material.uniforms; u.u_dim.value = c.dim; u.u_calm.value = c.calm; u.u_opacity.value = c.op; }
+    const u = c.img.material.uniforms; u.u_meshSize.value.set(cw, ih); u.u_innerScale.value = c.scale;
+  });
+  // focus: the hovered tile's screen rectangle, for the final pass to lift the lens and grain there
+  focusAmt += ((P.focus && gHovered ? 1 : 0) - focusAmt) * k(0.12);
+  if (gHovered) {
+    gCam.updateMatrixWorld(); gHovered.group.updateMatrixWorld(true);
+    let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+    for (const [cx, cy] of [[-.5, -.5], [.5, -.5], [-.5, .5], [.5, .5]]) { gTmp.set(cx, cy, 0).applyMatrix4(gHovered.panel.matrixWorld).project(gCam);
+      const u = gTmp.x * 0.5 + 0.5, v = gTmp.y * 0.5 + 0.5; x0 = Math.min(x0, u); y0 = Math.min(y0, v); x1 = Math.max(x1, u); y1 = Math.max(y1, v); }
+    focusTarget.set(x0, y0, x1, y1);
+    if (focusAmt < 0.02) focusRect.copy(focusTarget); else focusRect.lerp(focusTarget, k(0.3));
+  }
+}
+addEventListener('pointerdown', e => { gDown = [e.clientX, e.clientY]; });
+addEventListener('pointerup', e => { const moved = gDown ? Math.hypot(e.clientX - gDown[0], e.clientY - gDown[1]) : 99; gDown = null;
+  if (gHovered && moved < 6 && !e.target.closest('button,a,.lil-gui')) toast(`${gHovered.name}: a case study would open here`); });
 // grid scroll: once the journey reaches the reflecting pool, the same scroll lifts the grid up from the bottom
 let gy = 0, gyT = 0, seek = false;   // seek: a Work link is flying the camera to the pool
-const gyMax = () => innerHeight + Math.max(0, wkIn.offsetHeight - innerHeight);
+const gyMax = () => H + gMaxScroll;
 function scrollJourney(dp, dpx) {
   if (gyT > 0 || (progT >= 1 && dpx > 0)) { gyT = THREE.MathUtils.clamp(gyT + dpx, 0, gyMax()); return; }
   progT = THREE.MathUtils.clamp(progT + dp, 0, 1);
@@ -783,7 +938,7 @@ function resize() {
   motes.material.uniforms.uScale.value = DPR * H / 900;
   LAYERS.forEach(placeLayer);
   water2Mat.uniforms.uRes.value.set(W * DPR, H * DPR);
-  drawText();
+  drawText(); resizeGrid();
 }
 addEventListener('resize', resize);
 
@@ -839,6 +994,12 @@ ga.add(P, 'vignette', 0, 0.4, 0.005).name('Vignette'); ga.add(P, 'grain', 0, 0.2
 const gs = gui.addFolder('Cursor'); gs.add(P, 'lamp', 0, 2, 0.05).name('Lamplight'); gs.add(P, 'petals', 0, 3, 0.1).name('Lotus petals'); gs.add(P, 'stretch').name('Cursor stretch');
 const gw = gui.addFolder('Water & motion'); gw.add(P, 'reflect', 0, 1, 0.01).name('Reflection'); gw.add(P, 'ripple', 0, 3, 0.05).name('Swell'); gw.add(P, 'fluidRipple', 0, 3, 0.05).name('Cursor ripples');
 gw.add(P, 'sway', 0, 3, 0.05).name('Leaf & feather sway'); gw.add(P, 'parallax', 0, 3, 0.05).name('Parallax'); gw.add(P, 'drift', 0, 3, 0.05).name('Drift');
+const gc = gui.addFolder('Work cards'); gc.add(P, 'cRipple', 0, 40, 0.5).name('Ripple height'); gc.add(P, 'fold', 0, 2500, 10).name('Fold depth');
+gc.add(P, 'foldStart', -400, 600, 10).name('Fold starts at'); gc.add(P, 'foldEnd', 200, 1200, 10).name('Fold ends at'); gc.add(P, 'ease', 0.01, 0.3, 0.005).name('Scroll ease');
+gc.add(P, 'cDrift', 0, 4, 0.05).name('Handheld drift'); gc.add(P, 'tilt', 0, 4, 0.05).name('Mouse tilt'); gc.add(P, 'cPush', 0, 80, 1).name('Cursor push (px)'); gc.add(P, 'cGlow', 0, 0.4, 0.01).name('Stir glow');
+const gf = gui.addFolder('Focus on hover'); gf.add(P, 'focus').name('Enabled'); gf.add(P, 'focusClean', 0, 1, 0.05).name('Remove lens on tile'); gf.add(P, 'focusGrain', 0, 1, 0.05).name('Remove grain on tile');
+gf.add(P, 'dim', 0, 1, 0.05).name('Dim other tiles'); gf.add(P, 'calm').name('Still the hovered tile'); gf.add(P, 'zoom', 1, 1.3, 0.01).name('Image zoom');
+gui.add({ reset: () => gui.reset() }, 'reset').name('Reset all');
 gui.close(); gui.domElement.style.display = 'none';
 $('#guiBtn').addEventListener('click', () => { const s = gui.domElement.style.display === 'none'; gui.domElement.style.display = s ? '' : 'none'; if (s) gui.open(); });
 
@@ -851,11 +1012,11 @@ function frame() {
   prog += ((entered ? progT : -0.08) - prog) * k(leaving ? 0.06 : seek ? 0.07 : 0.035); if (seek && (prog > 0.985 || progT < 1)) seek = false;
   if (leaving) progT = Math.min(1, progT + dt * 0.6);
   if (gyT > 0 && progT < 1) gyT = Math.max(0, gyT - dt * H * 3);   // the grid only lives at the reflecting pool
-  { const g2 = prog > 0.985 ? gyT : 0; gy += (g2 - gy) * k(0.12); if (Math.abs(g2 - gy) < 0.3) gy = g2; }   // rises only once the camera has arrived at the pool
-  { const gv = gy > 0.5; wkIn.style.transform = `translate3d(0,${(H - gy).toFixed(1)}px,0)`; wk.style.visibility = gv ? 'visible' : 'hidden';
+  { const g2 = prog > 0.985 ? gyT : 0; gy += (g2 - gy) * k(P.ease); if (Math.abs(g2 - gy) < 0.3) gy = g2; }   // rises only once the camera has arrived at the pool
+  { const gv = gy > 0.5; wkIn.style.transform = `translate3d(0,${Math.max(0, H - gy).toFixed(1)}px,0)`; wk.style.visibility = gv ? 'visible' : 'hidden';
     if (gv !== wk._on) { wk._on = gv; wk.setAttribute('aria-hidden', !gv); wk.querySelectorAll('button').forEach(b => b.tabIndex = gv ? 0 : -1); }
     const f = THREE.MathUtils.clamp(gy / (H * 0.3), 0, 1), o = f > 0 ? String(1 - f) : '';
-    for (const el of [$('#chap'), $('#rail'), $('.bar')]) { el.style.opacity = o; el.style.pointerEvents = f > 0.6 ? 'none' : ''; } }
+    for (const el of [$('#chap'), $('#rail')]) { el.style.opacity = o; el.style.pointerEvents = f > 0.6 ? 'none' : ''; } }
   const p = THREE.MathUtils.clamp(prog, 0, 1);
   placeCamera(t); updateCursor(k);
   if (entered) setChapter(chapterAt(p));
@@ -896,15 +1057,17 @@ function frame() {
   shared.uFluid.value = vel[0].texture;
   const wu = waterMat.uniforms; wu.uReflect.value = P.reflect; wu.uRipple.value = P.ripple; wu.uFluidRipple.value = P.fluidRipple;
 
+  updateGrid(dt, t, k);
   renderer.setRenderTarget(reflRT); renderer.render(reflScene, camera);
   renderer.setRenderTarget(rt); renderer.render(scene, camera);
-  renderer.autoClear = false; renderer.render(textScene, fsCam); renderer.autoClear = true;
+  renderer.autoClear = false; renderer.render(textScene, fsCam); if (gScene.visible) renderer.render(gScene, gCam); renderer.autoClear = true;
   const pu = post.material.uniforms;
   pu.u_time.value = t; pu.u_paper.value = P.paper; pu.u_pastel.value = P.pastel;
   pu.u_lamp.value += ((fine && entered ? P.lamp : 0) - pu.u_lamp.value) * k(0.05); pu.u_lampUV.value.lerp(fp.x >= 0 ? fp : new THREE.Vector2(0.5, 0.5), k(0.15));
   pu.u_bendAmount.value = P.lens ? P.bendAmount : 0; pu.u_maxDistort.value = P.lens ? P.maxDistort : 0;
   pu.u_vignette.value = P.lens ? P.vignette : 0; pu.u_grain.value = P.lens ? P.grain : 0;
   pu.u_fade.value += ((leaving ? 1 : 0) - pu.u_fade.value) * k(leaving ? 0.08 : 0.05);
+  pu.u_focusRect.value.copy(focusRect); pu.u_focus.value = focusAmt; pu.u_focusClean.value = P.focusClean; pu.u_focusGrain.value = P.focusGrain;
   renderer.setRenderTarget(null); renderer.render(postScene, fsCam);
   requestAnimationFrame(frame);
 }
