@@ -209,16 +209,19 @@ function cutOut(img, mode, seeds = [], keyCol = 'white') {
 const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
 
 /* ---------- layer material: sway, cursor-fluid push, fade when the camera passes through ---------- */
-const shared = { uTime: { value: 0 }, uFluid: { value: null }, uCamZ: { value: 10 }, uSwayAmt: { value: 1 }, uLampUV: { value: new THREE.Vector2(0.5, 0.5) }, uLamp: { value: 0 } };
+const shared = { uTime: { value: 0 }, uFluid: { value: null }, uCamZ: { value: 10 }, uSwayAmt: { value: 1 }, uLampUV: { value: new THREE.Vector2(0.5, 0.5) }, uLamp: { value: 0 },
+  uMouseS: { value: new THREE.Vector2(-9999, -9999) }, uReliefR: { value: 160 }, uReliefOn: { value: (fine && !reduce) ? 1 : 0 }, uReliefStatic: { value: (fine && !reduce) ? 0 : 0.32 } };
 function layerMat(tex, o = {}) {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { ...shared, map: { value: tex }, uZ: { value: 0 }, uSway: { value: o.sway || 0 }, uSwayMode: { value: o.swayMode || 0 }, uPush: { value: o.push || 0 }, uTint: { value: new THREE.Color(o.tint || '#ffffff') }, uOpacity: { value: 1 }, uCut: { value: o.cut !== undefined ? o.cut : -999 },
       uFadeR: { value: new THREE.Vector2(...(o.fadeR || [0.15, 1.3])) }, uAspectL: { value: 1 }, uFeather: { value: o.feather || 0 },
       uNod: { value: new THREE.Vector4(...(o.nod || [0, 0, 1, 0])) }, uDip: { value: new THREE.Vector4(...(o.dip || [0, 0, 1, 0])) },
-      uTail: { value: new THREE.Vector4(...(o.tail || [0, 0, 1, 0])) }, uTail2: { value: new THREE.Vector4(...(o.tail2 || [0, 0, 1, 0])) } },
+      uTail: { value: new THREE.Vector4(...(o.tail || [0, 0, 1, 0])) }, uTail2: { value: new THREE.Vector4(...(o.tail2 || [0, 0, 1, 0])) },
+      uTurn: { value: new THREE.Vector4(...(o.turn || [0, 0, 1, 0])) }, uFan: { value: new THREE.Vector4(...(o.fan || [0.5, 0.5, 0.5, 0])) }, uShift: { value: new THREE.Vector4(...(o.shift || [0, 0, 0, 0])) },
+      uRelief: { value: o.relief || 0 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) } },
     vertexShader: `uniform float uTime; uniform sampler2D uFluid; uniform float uSway; uniform float uSwayMode; uniform float uSwayAmt; uniform float uPush;
-      uniform vec4 uNod; uniform vec4 uDip; uniform vec4 uTail; uniform vec4 uTail2; uniform float uAspectL;
+      uniform vec4 uNod; uniform vec4 uDip; uniform vec4 uTail; uniform vec4 uTail2; uniform float uAspectL; uniform vec4 uTurn; uniform vec4 uFan; uniform vec4 uShift;
       varying vec2 vUv; varying float vWY;
       void main(){ vUv = uv; vec3 p = position; vec4 wp = modelMatrix * vec4(p, 1.0); vWY = wp.y;
         // mode 0: tops sway (plants)  mode 1: lower-left tail sways (perched peacock)  mode 2: whole bird bobs gently
@@ -235,12 +238,34 @@ function layerMat(tex, o = {}) {
         p.y += nod * uNod.w * gN * uSwayAmt; p.x += sin(uTime * 1.9) * uNod.w * 0.45 * gN * uSwayAmt;
         p.y -= dip * uDip.w * gD * uSwayAmt; p.x -= dip * uDip.w * 0.3 * gD * uSwayAmt;
         p.x += sin(uTime * 0.9 + uv.y * 3.0) * uTail.w * gT * uSwayAmt + sin(uTime * 0.8 + 1.3 + uv.y * 3.0) * uTail2.w * gT2 * uSwayAmt;
+        // head turn: the head narrows about its own centre, which reads as turning toward the viewer
+        if (uTurn.w > 0.0) { vec2 dh = (uv - uTurn.xy) * vec2(uAspectL, 1.); float gH = exp(-dot(dh, dh) / (uTurn.z * uTurn.z));
+          p.x = mix(p.x, (uTurn.x - 0.5) + (p.x - (uTurn.x - 0.5)) * (1.0 - 0.4 * uTurn.w), gH); p.y += 0.012 * uTurn.w * gH; }
+        // partial feather fan: tail feathers rotate up about the hips, the outer ones further; legs and body stay put
+        if (uFan.w > 0.0) { vec2 pv = uFan.xy - 0.5, dv = p.xy - pv; float dl = length(dv);
+          float wF = smoothstep(0.06, uFan.z, dl) * (1.0 - smoothstep(-0.06, 0.04, dv.x));
+          float spread = clamp((dv.y - dv.x) * 0.9, -0.6, 0.9);
+          float a = -uFan.w * wF * (0.16 + 0.22 * spread);
+          p.xy = pv + mat2(cos(a), sin(a), -sin(a), cos(a)) * dv; }
+        // grounded weight shift: the body moves over planted feet
+        if (uShift.w != 0.0) p.x += uShift.w * 0.03 * smoothstep(uShift.x, uShift.x + 0.22, uv.y);
         vec4 ep = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
         vec2 fv = texture2D(uFluid, ep.xy / ep.w * 0.5 + 0.5).xy;
         p.xy += clamp(fv * uPush, vec2(-0.12), vec2(0.12)) / vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * 3.0;
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uOpacity; uniform float uCamZ; uniform float uZ; uniform float uCut; uniform vec2 uFadeR; uniform float uFeather; varying vec2 vUv; varying float vWY;
+      uniform float uRelief; uniform vec2 uTexel; uniform vec2 uMouseS; uniform float uReliefR; uniform float uReliefOn; uniform float uReliefStatic;
+      // height of the painted surface: motif shapes from alpha, carved detail from brightness
+      float hgt(vec2 uv){ vec4 t = texture2D(map, uv); return t.a * (0.55 + 0.45 * dot(t.rgb, vec3(0.299, 0.587, 0.114))); }
       void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.02 || uOpacity < 0.005) discard;
+        if (uRelief > 0.0) {   // petals and leaves near the cursor lift from the wall: soft highlight on the lit side, contact shadow beneath
+          float dm = length(gl_FragCoord.xy - uMouseS) / uReliefR;
+          float lift = uRelief * max(exp(-dm * dm * 1.6) * uReliefOn, uReliefStatic);
+          if (lift > 0.003) { vec2 tx = uTexel * 2.0;
+            vec3 n = normalize(vec3(hgt(vUv - vec2(tx.x, 0.)) - hgt(vUv + vec2(tx.x, 0.)), hgt(vUv - vec2(0., tx.y)) - hgt(vUv + vec2(0., tx.y)), 0.16));
+            float sh = dot(n, normalize(vec3(-0.45, 0.6, 0.65)));
+            float cs = max(0.0, hgt(vUv + vec2(-tx.x, tx.y) * 2.5) - hgt(vUv));
+            c.rgb *= 1.0 + lift * ((sh - 0.62) * 1.1 - cs * 0.9); } }
         if (vWY < uCut) { c.rgb = mix(c.rgb, vec3(0.62, 0.8, 0.8), 0.5); c.a *= 0.4; }   // legs below the waterline look submerged
         float fade = smoothstep(uFadeR.x, uFadeR.y, uCamZ - uZ);
         if (uFeather > 0.0) { float e = min(min(vUv.x, 1. - vUv.x), 1. - vUv.y); fade *= smoothstep(0.0, uFeather, e); }   // soft sides and top; the base stays grounded on the floor
@@ -263,12 +288,15 @@ const LAYERS = [
   { key: 'garden', src: 'assets/garden.jpg', maskSrc: 'assets/garden-mask.jpg', z: -6, w: 8.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.35]], garden: true, fadeR: [0.02, 0.2], feather: 0.09, anim: true,
     nod: [0.306, 0.52, 0.035, 0.004], tail: [0.225, 0.3, 0.08, 0.003], dip: [0.659, 0.17, 0.035, 0.006], tail2: [0.8, 0.2, 0.07, 0.003] },
   { key: 'door', src: 'assets/door.jpg', z: -3, w: 10.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.45]], refl: true, fadeR: [0.02, 0.25] },
-  { key: 'facade', src: 'assets/facade.jpg', z: 0, w: 11.2, bottom: WATER_Y - 0.05, mode: 'flood', seeds: [[0.5, 0.6]], refl: true, fadeR: [0.02, 0.25] },
+  { key: 'facade', src: 'assets/facade.jpg', z: 0, w: 11.2, bottom: WATER_Y - 0.05, mode: 'flood', seeds: [[0.5, 0.6]], refl: true, fadeR: [0.02, 0.25], relief: 0.85 },
+  // painted foliage standing at the wall ends (just in front of the façade, behind the perched peacock), so the ends never show
+  { key: 'edgeL', src: 'assets/foliage-right.jpg', z: 0.1, w: 4.4, cx: -7.45, bottom: WATER_Y - 0.3, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25] },
+  { key: 'edgeR', src: 'assets/foliage-left.jpg', z: 0.1, w: 4.4, cx: 7.45, bottom: WATER_Y - 0.3, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25] },
   { key: 'perch', src: 'assets/peacock-perch.jpg', z: 0.18, w: 2.2, cx: -3.75, cy: -0.25, mode: 'flood', anim: true, refl: true,
-    nod: [0.83, 0.9, 0.09, 0.014], tail: [0.22, 0.2, 0.3, 0.014] },
+    nod: [0.83, 0.9, 0.09, 0.014], tail: [0.22, 0.2, 0.3, 0.014], turn: [0.845, 0.9, 0.075, 0], fan: [0.56, 0.56, 0.42, 0] },
   { key: 'drink', src: 'assets/peacock-drink.jpg', z: 1.3, w: 2.3, cx: 2.7, cy: -1.05, mode: 'flood', anim: true, push: 0.4,
-    dip: [0.07, 0.36, 0.1, 0.022], tail: [0.8, 0.45, 0.3, 0.009] },
-  { key: 'lotus', src: 'assets/lotus.jpg', z: 2.5, w: 9.4, bottom: -3.35, mode: 'all', sway: 0.7, push: 1 },
+    dip: [0.07, 0.36, 0.1, 0.022], tail: [0.8, 0.45, 0.3, 0.009], shift: [0.3, 0, 0, 0] },
+  { key: 'lotus', src: 'assets/lotus.jpg', z: 2.5, w: 9.4, bottom: -3.35, mode: 'all', sway: 0.7, push: 1, relief: 1 },
   { key: 'leafL', src: 'assets/foliage-left.jpg', z: 3.5, w: 3.6, side: -1, mode: 'all', sway: 1, push: 1 },
   { key: 'leafR', src: 'assets/foliage-right.jpg', z: 3.5, w: 3.6, side: 1, mode: 'all', sway: 1, push: 1 }
 ];
@@ -283,7 +311,7 @@ function placeLayer(L) {
   let x = L.cx || 0, y = L.cy !== undefined ? L.cy : (L.bottom + h / 2);
   if (L.side) { const dist = d0 - L.z, halfW = dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect; x = L.side * (halfW - L.w / 2 + 0.35); y = (1.1 - dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) + h / 2 - 0.3; }
   m.position.set(x, y, L.z);
-  if (m.userData.refl) m.userData.refl.position.set(x, 2 * WATER_Y - y, L.z), m.userData.refl.scale.set(L.w, -h, 1);
+  if (m.userData.refl) m.userData.refl.position.set(x, 2 * WATER_Y - y, L.z), m.userData.refl.scale.set(L.flip ? -L.w : L.w, -h, 1);
   if (m.userData.refl2) m.userData.refl2.position.set(x, 2 * W2Y - y, L.z), m.userData.refl2.scale.set(L.flip ? -L.w : L.w, -h, 1);
 }
 
@@ -652,6 +680,11 @@ function frame() {
   placeCamera(t); updateCursor(k);
   if (entered) setChapter(chapterAt(p));
   shared.uTime.value = t; shared.uSwayAmt.value = P.sway;
+  { const pr = renderer.getPixelRatio(); shared.uMouseS.value.set((sm.x * 0.5 + 0.5) * W * pr, (sm.y * 0.5 + 0.5) * H * pr); shared.uReliefR.value = 170 * pr; }
+  { const S = THREE.MathUtils.smoothstep, live = reduce ? 0 : 1;   // staggered peacock moments within the façade chapter
+    const pm = meshes.perch, dm = meshes.drink;
+    if (pm) { pm.material.uniforms.uTurn.value.w = live * (S(p, 0.03, 0.08) - S(p, 0.13, 0.18)); pm.material.uniforms.uFan.value.w = live * (S(p, 0.06, 0.12) - S(p, 0.15, 0.21) * 0.85); }
+    if (dm) dm.material.uniforms.uShift.value.w = live * (S(p, 0.10, 0.15) - S(p, 0.18, 0.23)); }
 
   // petals spawn where the cursor meets a plane just in front of the façade
   ray.setFromCamera(mouse, camera); lampPlane.constant = -Math.min(1.6, camera.position.z - (p > 0.75 ? 6.5 : 1.5));
@@ -713,7 +746,7 @@ function frame() {
     } else c = cutOut(img, L.mode, L.seeds);
     const tex = new THREE.CanvasTexture(c); tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.minFilter = THREE.LinearMipmapLinearFilter;
     L.aspect = img.width / img.height;
-    const mat = layerMat(tex, L); mat.uniforms.uZ.value = L.z;
+    const mat = layerMat(tex, L); mat.uniforms.uZ.value = L.z; mat.uniforms.uTexel.value.set(1 / c.width, 1 / c.height);
     mat.uniforms.uAspectL.value = L.aspect;
     const seg = L.garden ? 64 : (L.sway || L.anim) ? 32 : 1;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, seg, L.garden ? 40 : seg), mat);
