@@ -279,9 +279,12 @@ function layerMat(tex, o = {}) {
       uTail: { value: new THREE.Vector4(...(o.tail || [0, 0, 1, 0])) }, uTail2: { value: new THREE.Vector4(...(o.tail2 || [0, 0, 1, 0])) },
       uTurn: { value: new THREE.Vector4(...(o.turn || [0, 0, 1, 0])) }, uFan: { value: new THREE.Vector4(...(o.fan || [0.5, 0.5, 0.5, 0])) }, uShift: { value: new THREE.Vector4(...(o.shift || [0, 0, 0, 0])) },
       uRelief: { value: o.relief || 0 }, uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+      uHeadA: { value: new THREE.Vector2() }, uHeadB: { value: new THREE.Vector2() }, uReflB: { value: new THREE.Vector4(...(o.reflB || [0, 0, 0, 0])) }, uTrainD: { value: 0 },
+      uCrest: { value: new THREE.Vector4(...(o.crest || [0, 0, 1, 0])) }, uEye: { value: new THREE.Vector4(...(o.eye || [0, 0, 0.01, 0])) }, uEyeS: { value: new THREE.Vector2(...(o.eyeS || [0, 0])) }, uRip: { value: new THREE.Vector4(...(o.rip || [0, 0, 0, 0])) },
       uMute: { value: o.mute || 0 }, uEdgeF: { value: new THREE.Vector4(...(o.edgeF || [0, 0, 0, 0])) } },
     vertexShader: `uniform float uTime; uniform sampler2D uFluid; uniform float uSway; uniform float uSwayMode; uniform float uSwayAmt; uniform float uPush;
       uniform vec4 uNod; uniform vec4 uDip; uniform vec4 uTail; uniform vec4 uTail2; uniform float uAspectL; uniform vec4 uTurn; uniform vec4 uFan; uniform vec4 uShift;
+      uniform vec2 uHeadA; uniform vec2 uHeadB; uniform vec4 uReflB; uniform float uTrainD; uniform vec4 uCrest;
       varying vec2 vUv; varying float vWY;
       void main(){ vUv = uv; vec3 p = position; vec4 wp = modelMatrix * vec4(p, 1.0); vWY = wp.y;
         // mode 0: tops sway (plants)  mode 1: lower-left tail sways (perched peacock)  mode 2: whole bird bobs gently
@@ -298,6 +301,13 @@ function layerMat(tex, o = {}) {
         p.y += nod * uNod.w * gN * uSwayAmt; p.x += sin(uTime * 1.9) * uNod.w * 0.45 * gN * uSwayAmt;
         p.y -= dip * uDip.w * gD * uSwayAmt; p.x -= dip * uDip.w * 0.3 * gD * uSwayAmt;
         p.x += sin(uTime * 0.9 + uv.y * 3.0) * uTail.w * gT * uSwayAmt + sin(uTime * 0.8 + 1.3 + uv.y * 3.0) * uTail2.w * gT2 * uSwayAmt;
+        // timed bird moments (scheduled in JS with pauses between them): head and neck shift over planted feet,
+        // the second bird's painted reflection mirrors its head, train tips follow late, the crest sways from its base
+        p.xy += uHeadA * gN + uHeadB * gD;
+        if (uReflB.z > 0.0) { vec2 dr = (uv - uReflB.xy) * vec2(uAspectL, 1.); float gR = exp(-dot(dr, dr) / (uReflB.z * uReflB.z)); p.x += uHeadB.x * gR; p.y -= uHeadB.y * gR; }
+        p.x += uTrainD * gT;
+        if (uCrest.w != 0.0) { vec2 dc = (uv - uCrest.xy) * vec2(uAspectL, 1.); float gC = exp(-dot(dc, dc) / (uCrest.z * uCrest.z));
+          p.x += uCrest.w * gC * smoothstep(uCrest.y - uCrest.z * 1.2, uCrest.y + uCrest.z, uv.y); }
         // head turn: the head narrows about its own centre, which reads as turning toward the viewer
         if (uTurn.w > 0.0) { vec2 dh = (uv - uTurn.xy) * vec2(uAspectL, 1.); float gH = exp(-dot(dh, dh) / (uTurn.z * uTurn.z));
           p.x = mix(p.x, (uTurn.x - 0.5) + (p.x - (uTurn.x - 0.5)) * (1.0 - 0.55 * uTurn.w), gH); p.y += 0.02 * uTurn.w * gH; p.x += 0.012 * uTurn.w * gH; }
@@ -315,12 +325,21 @@ function layerMat(tex, o = {}) {
         gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform sampler2D map; uniform vec3 uTint; uniform float uOpacity; uniform float uCamZ; uniform float uZ; uniform float uCut; uniform vec2 uFadeR; uniform float uFeather; varying vec2 vUv; varying float vWY;
       uniform float uRelief; uniform vec2 uTexel; uniform vec2 uMouseS; uniform float uReliefR; uniform float uReliefOn; uniform float uReliefStatic;
-      uniform float uMute; uniform vec4 uEdgeF;
+      uniform float uMute; uniform vec4 uEdgeF; uniform vec4 uEye; uniform vec2 uEyeS; uniform vec4 uRip; uniform float uAspectL;
       float h21(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
       // height of the painted surface: motif shapes from alpha, carved detail from brightness
       float hgt(vec2 uv){ vec4 t = texture2D(map, uv); return t.a * (0.55 + 0.45 * dot(t.rgb, vec3(0.299, 0.587, 0.114))); }
       void main(){ vec4 c = texture2D(map, vUv); if (c.a < 0.02 || uOpacity < 0.005) discard;
+        // blink: a lid of the head's own feathers closes from above over the painted eye, then lifts
+        if (uEye.w > 0.0) { vec2 de = (vUv - uEye.xy) * vec2(uAspectL, 1.) / uEye.z; float inE = 1.0 - smoothstep(0.8, 1.1, length(de * vec2(0.72, 1.0)));
+          float lid = smoothstep(1.0 - 2.1 * uEye.w - 0.15, 1.0 - 2.1 * uEye.w + 0.15, de.y); vec4 lc = texture2D(map, vUv + uEyeS);
+          if (lc.a > 0.5) c.rgb = mix(c.rgb, lc.rgb, inE * lid); }
+        // faint drinking ripple on the painted water: two thin rings spreading from the beak, only over pale water
+        if (uRip.w > 0.0) { vec2 dr = (vUv - uRip.xy) * vec2(uAspectL, 1.) * vec2(1.0, 2.6); float r = length(dr);
+          float ring = sin((r - uRip.z) * 950.0) * exp(-pow((r - uRip.z) / 0.009, 2.0));
+          float l = dot(c.rgb, vec3(0.299, 0.587, 0.114)), sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+          c.rgb *= 1.0 + ring * 0.2 * uRip.w * smoothstep(0.48, 0.6, l) * (1.0 - smoothstep(0.12, 0.24, sat)); }
         if (uRelief > 0.0) {   // painted details near the cursor lift from the wall: a slight rise, soft highlight on the lit side, contact shadow behind
           float dm = length(gl_FragCoord.xy - uMouseS) / uReliefR;
           float lift = uRelief * max(exp(-dm * dm * 1.4) * uReliefOn, uReliefStatic);
@@ -364,16 +383,20 @@ const LAYERS = [
   // painted garden: its arch opening is cut out, so the camera flies through it into the palace
   // spaced like the doors: façade z 0 → door z -3 → painted arch z -6, each nested at the same apparent ratio; it stands on the floor
   { key: 'garden', src: 'assets/garden.jpg', maskSrc: 'assets/garden-mask.jpg', z: -6, w: 8.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.35]], garden: true, fadeR: [0.02, 0.2], feather: 0.09, anim: true,
-    nod: [0.306, 0.52, 0.035, 0.004], tail: [0.225, 0.3, 0.08, 0.003], dip: [0.659, 0.17, 0.035, 0.006], tail2: [0.8, 0.2, 0.07, 0.003] },
+    nod: [0.309, 0.515, 0.03, 0], tail: [0.225, 0.3, 0.08, 0], dip: [0.656, 0.175, 0.032, 0], tail2: [0.8, 0.2, 0.07, 0],
+    crest: [0.299, 0.542, 0.012, 0], eye: [0.3125, 0.524, 0.0102, 0], eyeS: [-0.0045, -0.013], reflB: [0.656, 0.104, 0.032, 0], rip: [0.6575, 0.143, 0, 0] },
   { key: 'door', src: 'assets/door.jpg', z: -3, w: 10.2, bottom: WATER_Y - 0.2, mode: 'flood', seeds: [[0.5, 0.45]], refl: true, fadeR: [0.02, 0.25] },
   { key: 'facade', src: 'assets/facade.jpg', z: 0, w: 11.2, bottom: WATER_Y - 0.05, mode: 'flood', seeds: [[0.5, 0.6]], refl: true, fadeR: [0.02, 0.25], relief: 0.85 },
   // painted foliage standing at the wall ends (just in front of the façade, behind the perched peacock), so the ends never show
   { key: 'edgeL', src: 'assets/foliage-right.jpg', flip: true, z: 0.1, w: 6.4, cx: -4.95, bottom: WATER_Y - 0.9, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25], mute: 1, edgeF: [0, 0.06, 0.05, 0.05] },
   { key: 'edgeR', src: 'assets/foliage-left.jpg', flip: true, z: 0.1, w: 6.4, cx: 5.75, bottom: WATER_Y - 0.9, mode: 'all', sway: 0.55, push: 0.4, refl: true, fadeR: [0.02, 0.25], mute: 1, edgeF: [0.06, 0, 0.06, 0.05] },
   { key: 'perch', src: 'assets/peacock-perch.jpg', z: 0.18, w: 2.2, cx: -3.75, cy: -0.25, mode: 'flood', anim: true, refl: true,
-    nod: [0.83, 0.9, 0.09, 0.014], tail: [0.22, 0.2, 0.3, 0.014], turn: [0.845, 0.9, 0.075, 0], fan: [0.56, 0.56, 0.42, 0] },
+    seeds: [[0.6499, 0.4956], [0.7817, 0.0347], [0.77, 0.0366], [0.7427, 0.0552]],   // background enclosed between the legs and the crest plumes
+    nod: [0.8, 0.9, 0.085, 0], tail: [0.14, 0.14, 0.24, 0.006], turn: [0.845, 0.9, 0.075, 0], fan: [0.56, 0.56, 0.42, 0],
+    crest: [0.757, 0.962, 0.045, 0], eye: [0.811, 0.92, 0.016, 0], eyeS: [-0.024, 0.006] },
   { key: 'drink', src: 'assets/peacock-drink.jpg', z: 1.3, w: 2.3, cx: 2.7, cy: -1.05, mode: 'flood', anim: true, push: 0.4,
-    dip: [0.07, 0.36, 0.1, 0.022], tail: [0.8, 0.45, 0.3, 0.009], shift: [0.3, 0, 0, 0] },
+    seeds: [[0.3628, 0.5796], [0.0728, 0.5073], [0.061, 0.5093], [0.0493, 0.5132], [0.0396, 0.522]],
+    dip: [0.075, 0.4, 0.1, 0], tail: [0.8, 0.45, 0.3, 0] },
   { key: 'lotus', src: 'assets/lotus.jpg', z: 2.5, w: 9.4, bottom: -3.35, mode: 'all', sway: 0.7, push: 1, relief: 1 },
   { key: 'leafL', src: 'assets/foliage-left.jpg', z: 3.5, w: 3.6, side: -1, mode: 'all', sway: 1, push: 1 },
   { key: 'leafR', src: 'assets/foliage-right.jpg', z: 3.5, w: 3.6, side: 1, mode: 'all', sway: 1, push: 1 }
@@ -1059,6 +1082,55 @@ $('#guiBtn').addEventListener('click', () => { const s = gui.domElement.style.di
 
 /* ---------- loop ---------- */
 const clock = new THREE.Clock(), ray = new THREE.Raycaster(), lampPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.6), hitP = new THREE.Vector3();
+/* ---------- peacock life: small timed moments with natural pauses, staggered so the birds rarely move together.
+   Each channel waits a random gap, plays a short eased sequence ([seconds, target, onStart?] segments), then rests.
+   Hero birds run while the façade is in view; the garden pair runs until the camera has flown through the arch and
+   stays subdued while seen small through it. Reduced motion keeps every bird in its painted resting pose. ---------- */
+const birdLife = (() => {
+  const rnd = (a, b) => a + Math.random() * (b - a), ease = x => x * x * (3 - 2 * x);
+  const ch = (gap, make, first) => ({ gap, make, wait: first !== undefined ? first : rnd(gap[0], gap[1]), segs: null, i: 0, tt: 0, from: 0, v: 0 });
+  function step(c, dt) {
+    if (!c.segs) { c.wait -= dt; if (c.wait > 0) return c.v; c.segs = c.make(); c.i = 0; c.tt = 0; c.from = c.v; c.segs[0][2]?.(); }
+    const [d, to] = c.segs[c.i]; c.tt += dt; c.v = c.from + (to - c.from) * ease(Math.min(1, c.tt / d));
+    if (c.tt >= d) { c.from = to; c.v = to; c.tt = 0; c.i++;
+      if (c.i >= c.segs.length) { c.segs = null; c.wait = rnd(c.gap[0], c.gap[1]); } else c.segs[c.i][2]?.(); }
+    return c.v;
+  }
+  const blink = () => Math.random() < 0.22 ? [[0.07, 1], [0.09, 0], [0.12, 0], [0.07, 1], [0.1, 0]] : [[0.07, 1], [0.1, 0]];
+  // hero, left: perched on the ledge — blinks, small head turns, crest sway, train tips following late
+  const perch = { blink: ch([2.6, 6.0], blink, 1.4), turn: ch([5.0, 10.0], () => { const R = rnd(0.35, 0.6); return [[0.8, R], [rnd(1.2, 2.6), R], [0.9, 0]]; }, 2.2), lag: 0, prev: 0, ph: Math.random() * 6 };
+  // hero, right: behind the lotus — dips its head, pauses, lifts a touch above rest, settles
+  const drink = { dip: ch([3.5, 7.0], () => [[1.0, -0.02], [rnd(1.0, 1.8), -0.02], [0.9, 0.007], [0.8, 0.007], [0.8, 0]], 4.1) };
+  // garden, left on the ledge: a slow glance down toward the pond, blinks, a slight crest movement
+  const gA = { blink: ch([3.5, 7.0], blink, 2.9), glance: ch([6.0, 11.0], () => [[1.4, 1], [rnd(1.5, 3.0), 1], [1.4, 0]], 3.4), prev: 0, ph: Math.random() * 6 };
+  // garden, right at the pond: lifts from the water to swallow, lowers the beak back to it (a faint ripple), pauses
+  const rip = { age: 9 };
+  const gB = { drink: ch([3.0, 6.5], () => [[0.9, 0.012], [rnd(0.6, 1.1), 0.012], [1.0, 0], [rnd(1.2, 2.0), 0, () => { rip.age = 0; }]], 5.6) };
+  return (dt, p) => {
+    dt = Math.min(dt, 0.1);
+    const pm = meshes.perch?.material.uniforms, dm = meshes.drink?.material.uniforms, gm = meshes.garden?.material.uniforms;
+    if (reduce) { for (const u of [pm, dm, gm]) if (u) { u.uTurn.value.w = 0; u.uCrest.value.w = 0; u.uEye.value.w = 0; u.uTrainD.value = 0; u.uHeadA.value.set(0, 0); u.uHeadB.value.set(0, 0); u.uRip.value.w = 0; } return; }
+    const t = shared.uTime.value, hero = p < 0.38, garden = p < 0.58;
+    if (pm && hero) {
+      const tn = step(perch.turn, dt), vel = (tn - perch.prev) / Math.max(dt, 1e-3); perch.prev = tn;
+      perch.lag += (tn - perch.lag) * (1 - Math.exp(-dt / 0.6));
+      pm.uTurn.value.w = tn; pm.uEye.value.w = step(perch.blink, dt);
+      pm.uCrest.value.w = 0.006 * (0.3 * Math.sin(t * 1.5 + perch.ph) + THREE.MathUtils.clamp(vel * 0.9, -1, 1));
+      pm.uTrainD.value = -0.012 * perch.lag;
+    }
+    if (dm && hero) { const d = step(drink.dip, dt); dm.uHeadB.value.set(d * 0.3, d); }
+    if (gm && garden) {
+      const sub = 0.35 + 0.65 * THREE.MathUtils.smoothstep(p, 0.22, 0.42);   // small and calm while seen through the arch
+      const g = step(gA.glance, dt), vel = (g - gA.prev) / Math.max(dt, 1e-3); gA.prev = g;
+      gm.uHeadA.value.set(0.003 * g * sub, -0.005 * g * sub);
+      const b = step(gA.blink, dt); gm.uEye.value.w = sub > 0.7 ? b : 0;
+      gm.uCrest.value.w = 0.0012 * sub * (0.4 * Math.sin(t * 1.3 + gA.ph) + THREE.MathUtils.clamp(vel * 1.2, -1, 1));
+      const h = step(gB.drink, dt); gm.uHeadB.value.set(-0.1 * h * sub, h * sub);
+      rip.age += dt; const ra = rip.age / 1.8; gm.uRip.value.z = 0.004 + ra * 0.032; gm.uRip.value.w = ra < 1 ? sub * (1 - ra) * Math.min(1, ra * 8) : 0;
+    }
+  };
+})();
+
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
   const k = n => 1 - Math.pow(1 - n, dt * 60);
@@ -1082,10 +1154,9 @@ function frame() {
   if (entered) setChapter(chapterAt(p));
   shared.uTime.value = t; shared.uSwayAmt.value = P.sway;
   { const pr = renderer.getPixelRatio(); shared.uMouseS.value.set((sm.x * 0.5 + 0.5) * W * pr, (sm.y * 0.5 + 0.5) * H * pr); shared.uReliefR.value = 170 * pr; }
-  { const S = THREE.MathUtils.smoothstep, live = reduce ? 0 : 1;   // staggered peacock moments within the façade chapter
-    const pm = meshes.perch, dm = meshes.drink;
-    if (pm) { pm.material.uniforms.uTurn.value.w = live * (S(p, 0.02, 0.07) - S(p, 0.12, 0.17)); pm.material.uniforms.uFan.value.w = live * (S(p, 0.04, 0.11) - S(p, 0.15, 0.22)); }
-    if (dm) dm.material.uniforms.uShift.value.w = live * (S(p, 0.08, 0.13) - S(p, 0.17, 0.22)); }
+  { const S = THREE.MathUtils.smoothstep, live = reduce ? 0 : 1;   // the perched bird half-opens its train once, within the façade chapter
+    const pm = meshes.perch; if (pm) pm.material.uniforms.uFan.value.w = live * (S(p, 0.04, 0.11) - S(p, 0.15, 0.22)); }
+  birdLife(dt, p);
 
   // petals spawn where the cursor meets a plane just in front of the façade
   ray.setFromCamera(mouse, camera); lampPlane.constant = -Math.min(1.6, camera.position.z - (p > 0.75 ? 6.5 : 1.5));
@@ -1151,8 +1222,8 @@ function frame() {
     L.aspect = img.width / img.height;
     const mat = layerMat(tex, L); mat.uniforms.uZ.value = L.z; mat.uniforms.uTexel.value.set(1 / c.width, 1 / c.height);
     mat.uniforms.uAspectL.value = L.aspect;
-    const seg = L.garden ? 64 : (L.sway || L.anim) ? 32 : 1;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, seg, L.garden ? 40 : seg), mat);
+    const seg = L.garden ? 168 : (L.sway || L.anim) ? 48 : 1;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, seg, L.garden ? 96 : seg), mat);
     m.renderOrder = i; m.frustumCulled = false; scene.add(m); meshes[L.key] = m;
     if (L.refl) { const r = new THREE.Mesh(m.geometry, mat); r.renderOrder = i; r.frustumCulled = false; reflScene.add(r); m.userData.refl = r; }
     if (L.refl2) { const r = new THREE.Mesh(m.geometry, mat); r.renderOrder = i; r.frustumCulled = false; reflScene.add(r); m.userData.refl2 = r; }
